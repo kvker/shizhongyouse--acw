@@ -7,10 +7,21 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f4ead8" />
+    <meta name="format-detection" content="telephone=no" />
     <title>诗中有色</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <canvas id="game" aria-label="诗中有色：看古诗猜中国传统色"></canvas>
+      <div id="share-overlay" hidden>
+        <img id="share-img" alt="诗中有色分享卡" />
+        <p class="share-hint">长按图片保存，或直接截图分享</p>
+        <div class="share-actions">
+          <button id="share-save" type="button">保存图片</button>
+          <button id="share-close" type="button">返回</button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
