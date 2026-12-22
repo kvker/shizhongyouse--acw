@@ -1,65 +1,65 @@
 {
  "steps": [
   {
-   "id": "feed-tap-wrong",
-   "name": "Feed 单击右上色块（紫诰，答错，出现揭晓）",
+   "id": "feed-tap-swatch-0",
+   "name": "Feed 单击色卡 0（最左） → 整屏换色并显示色名/色值/诗句",
    "scene": "feed",
    "canvas_point": {
-    "x": 0.6171,
-    "y": 0.4477
+    "x": 0.2315,
+    "y": 0.6869
    },
    "gesture": {
     "type": "tap"
    },
    "expect": {
     "region_change": {
-     "x": 0.2,
-     "y": 0.58,
-     "width": 0.58,
-     "height": 0.1,
-     "min_fraction": 0.03
-    }
-   }
-  },
-  {
-   "id": "feed-next",
-   "name": "Feed 点「换一题 →」进入下一句诗",
-   "scene": "feed",
-   "canvas_point": {
-    "x": 0.4466,
-    "y": 0.7557
-   },
-   "gesture": {
-    "type": "tap"
-   },
-   "expect": {
-    "region_change": {
-     "x": 0.12,
-     "y": 0.24,
-     "width": 0.76,
-     "height": 0.12,
-     "min_fraction": 0.04
-    }
-   }
-  },
-  {
-   "id": "feed-tap-right",
-   "name": "Feed 单击右上色块（琅玕紫，答对）",
-   "scene": "feed",
-   "canvas_point": {
-    "x": 0.6171,
-    "y": 0.4477
-   },
-   "gesture": {
-    "type": "tap"
-   },
-   "expect": {
-    "region_change": {
-     "x": 0.05,
-     "y": 0.3,
-     "width": 0.9,
+     "x": 0.08,
+     "y": 0.18,
+     "width": 0.84,
      "height": 0.45,
-     "min_fraction": 0.02
+     "min_fraction": 0.12
+    }
+   }
+  },
+  {
+   "id": "feed-tap-swatch-1",
+   "name": "Feed 单击色卡 1 → 整屏换色并显示色名/色值/诗句",
+   "scene": "feed",
+   "canvas_point": {
+    "x": 0.3657,
+    "y": 0.6869
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.08,
+     "y": 0.18,
+     "width": 0.84,
+     "height": 0.45,
+     "min_fraction": 0.12
+    }
+   }
+  },
+  {
+   "id": "feed-tap-swatch-4",
+   "name": "Feed 单击色卡 4（最右） → 整屏换色并显示色名/色值/诗句",
+   "scene": "feed",
+   "canvas_point": {
+    "x": 0.7683,
+    "y": 0.6869
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.08,
+     "y": 0.18,
+     "width": 0.84,
+     "height": 0.45,
+     "min_fraction": 0.12
     }
    }
   }

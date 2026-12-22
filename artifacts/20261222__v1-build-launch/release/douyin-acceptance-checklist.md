@@ -3,6 +3,19 @@
 > 归属：M4 / Raft #shizhongyouse:#3。依据：`~/.agents/skills/douyin-interact-bridge-skill`（SKILL.md、references/container.md、checklist.md、preview-selftest.md、resources.md），CLI `douyin-interact-bridge-cli` 1.2.0（SDK 3.0.0）。
 > 验收结论以**当前待上传产物的完整无头自检报告**为准，不以手动试玩代替。
 
+## 验收记录（2026-12-22 四次验收：v0.0.4 Feed 色卡换色 + 随机化，当前有效版本）
+
+> 变更：Raft #shizhongyouse:#8 + #9（commit `124d719`，只动 `projects/game/douyin/`，H5 未动）：Feed 重做为「一排 5 个静态色卡 + 单击整屏铺色 + 色名/色值/公版诗句，白字深色描边标题」；Feed 可达区以整屏水平中线对称、右侧仍不越过 box.right 避让平台互动列；删掉固定 seed，模块加载用 `crypto.getRandomValues`（退化时间+Math.random）生成会话随机种子，Feed 色卡组、详情每局/再来一局/封面开始都随机、同局不重复。以下为**当前上传/投稿应使用的版本**。
+
+- 产物：`projects/game/dist-douyin/`（commit `124d719`）→ ZIP `projects/game/release/shizhongyouse-douyin-v1.zip`（1,323,206 B，14 条目，sha256 `5c9330e2f5c701058fb60a2a63a2b2d50e5805a9c795d594e3d1abd2737e5195`）。
+- `check dist-douyin --json`：`ok: true`、errors 0；warnings 5（均 SDK 层：api.escape×3、api.ignored、api.runtime-filtered）。`check <zip> --json`：`ok: true`、errors 0；warnings 6（同上 5 条 + perf.three-lifecycle-pause-no-resume，SDK 文件误报）；代码 sha256 `d5227070…d14a`。`check-canvas2d.py <zip>`：`ok: true`、errors 0（扫描 7 个源文件）。
+- 用例：`feed-actions.json` 重写为 3 步色卡单击（色卡 0 / 1 / 4，`canvas_point` y=0.6869）+ `region_change`（整屏中部 x0.08 y0.18 w0.84 h0.45，min_fraction 0.12）；`detail-5of5-share`、`detail-replay`、`detail-wrong-home` 沿用（随机后点固定色块可能对也可能错，流程断言仍成立）。
+- 完整无头自检（`verify-canvas2d-report.py capture`，对当前 ZIP）：`actions-1..4`（DPR1/2 合计 6 + 24 + 24 + 24 步）全 passed；`detail-cold` passed；各报告 `report.errors: []`、`screen_painted: true`、`first_playable_frame_ms` 47–61、`scene_7001_mode: explicit / count 1`、`non_black_ratio: 1`、`luma_std` 34–55.8。取证目录：`~/Downloads/shizhongyouse-douyin-evidence-v4/`（`capture.json` checks 全部 0，`reused: {}` 全新运行）。
+- 随机性证据：4 次全新会话的 `dpr-1-feed-init` 截图 md5 各不相同（`2efdb14c…` / `4ed98933…` / `eb4f12fe…` / `4705b456…`），色卡组各异；各会话详情第 1 题不同（如 actions-2「小抹淡随寒露立…」、actions-1 其它题）；`detail-cold` 封面与题目为独立随机。
+- 视觉核对（DPR2）：Feed 首屏宣纸底 + 白字深描边标题 + 5 色卡居中（不压右侧互动列）；点色卡后整屏铺色，色名/`#HEX · RGB`/公版诗句/出处清晰（深底「丹秫」、浅底黄绿均目检可读）；详情揭晓留边、结算字号缩小无重叠；分享卡完整。`projects/game/store/douyin/screenshots/` 已用 v4 证据重生成：`01-feed-start` `02-feed-color` `03-detail-q1-reveal` `04-detail-settlement` `05-detail-share-card` `06-detail-cover` `07-detail-settlement-home`（旧名 02-feed-reveal / 04-detail-settlement-5of5 / 07-detail-settlement-4of5 已删）。
+- 上传播放：见 `submission-materials-checklist.md` §5.1（draft version **0.0.4**，未投稿）。
+- 仍未验证（真机/宿主项）：真实 `safeArea`/`avoidAreas`、平台主按钮展示时机、端内帧率与首屏耗时、安卓真机字体渲染、真机振动。
+
 ## 验收记录（2026-12-22 三次验收：真机反馈视觉调整后，当前有效版本）
 
 > 修复：Raft #shizhongyouse:#7（commit `dedf744`，真机反馈 1–3：Feed 画布纵向 830→768 放大居中/减留白、详情揭晓色名/色值/提示收窄留边、结算页字号整体缩一档；只动 `projects/game/douyin/`，H5 未动）。以下为**当前上传/投稿应使用的版本**；下方记录保留作历史。

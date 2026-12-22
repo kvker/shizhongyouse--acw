@@ -10,7 +10,7 @@
 | 1 | 作品标题 | 1–30 个字（`upload --title`）；最好带钩子、含互动点 | 最终稿已出（1 主 2 备）→ 负责人审 → 投稿前 @zweizhao 确认 | 见下方 §2 |
 | 2 | 封面图 | 竖版 PNG 或 JPG，≤10 MB；供给 9:16（建议 1080×1920）；双列/搜索会按 3:4 居中裁切，名称/关键视觉/装饰按钮要在 3:4 居中裁切内完整；另出 `-3x4-preview.png` 自查 | ✅ 草稿已出（待负责人/智深确认） | `projects/game/store/douyin/cover-1080x1920.png`（121 KB）+ `cover-3x4-preview.png`（3:4 居中裁切预览）+ 脚本 `make-cover.py` |
 | 3 | 简介 / 文案 | 一句话玩法 + 卖点；含来源声明 + `#抖音小站`（草案要求） | 最终稿已出 → 负责人审 → 投稿前 @zweizhao 确认 | 见下方 §3 |
-| 4 | 截图 | 首屏（读诗四色块）、揭晓页（色名色值）、结算分享卡 各 1 张竖版；来源自无头自检 `--evidence` 或真机预览 | ✅ 已出 7 张（取自最终 ZIP DPR2 取证证据，裁掉模拟器外框） | `projects/game/store/douyin/screenshots/01-feed-start.png` … `07-detail-settlement-4of5.png` |
+| 4 | 截图 | Feed 首屏（色卡换色）、详情揭晓、结算分享卡 各 1 张竖版；来源自无头自检 `--evidence` 或真机预览 | ✅ 已出 7 张（取自最终 ZIP DPR2 取证证据） | `projects/game/store/douyin/screenshots/01-feed-start.png` `02-feed-color.png` `03-detail-q1-reveal.png` `04-detail-settlement.png` `05-detail-share-card.png` `06-detail-cover.png` `07-detail-settlement-home.png` |
 | 5 | 互动内容包 ZIP | `pack dist-douyin --json`；最终 ZIP 通过完整自检 + `check <zip>` errors 0；记 SHA-256 | ✅ 已出并完成完整自检 | `projects/game/release/shizhongyouse-douyin-v1.zip`（1,322,559 B，sha256 `2b8a5e5e1b464d6452cd0baae088f470aee8ae0131acc058165cab932f5b4589`）；取证 `~/Downloads/shizhongyouse-douyin-evidence-v1/` |
 | 6 | 首期扶持问卷 / 活动 | 草案：12-30 首期扶持若仍有效，投稿时同步填首期扶持问卷 | 按「仍有效」准备，投稿当天请 @zweizhao 当场确认 | 12-27 前备好问卷填写项 |
 | 7 | 云端作品信息 | `upload` 返回 `task_id` / `url` / `app_id` / `version` / `cover_uri` | 待上传 | 记入 `release/release-progress.md` |
@@ -63,13 +63,13 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 | 12-28~29 | 智深在发布页确认投稿（赶 12-30 首期扶持） | 发布跟进 `status` |
 | 投稿后 | 记 `publish_status_text`；审核结果在创作者中心「内容管理」看 | 发布 |
 
-## 5.1 草稿作品信息（2026-12-22 19:43 更新：视觉调整 v0.0.3 已覆盖上传，**未投稿**）
+## 5.1 草稿作品信息（2026-12-22 20:05 更新：Feed 色卡换色 + 随机化 v0.0.4 已覆盖上传，**未投稿**）
 
 - 作品直达链接：https://creator.douyin.com/doubridge/?task_id=7722071344598502185
-- 作品：app_id `tt405636ebdf7d8d8421`；**version 0.0.3**；`task.stage_text` = 处理成功；`publish_status_text` = **未投稿**
+- 作品：app_id `tt405636ebdf7d8d8421`；**version 0.0.4**；`task.stage_text` = 处理成功；`publish_status_text` = **未投稿**
 - 标题（已写入）：看一句古诗，猜一种中国传统色；封面（已写入）：`~/Downloads/shizhongyouse-douyin-cover-1080x1920.png`（`cover_uri` `tos-cn-i-bgurc648h6/568687f5e69645b7be7b68649fdf9994.png`）
-- 本次（v0.0.3，视觉调整 `dedf744`）上传包 sha256 `c8b1bed31cc350a7e85272a9b0ec4add6227e84a6f1b97d77d1213c5cc756453`（1,323,051 B），与验收 ZIP `4291da16…76fa` 仅 `dy-build-meta.json` 时间戳、`project.config.json` appid/键序不同；代码 sha256 `5affb783c5c7fb22a55204766394bfcd72de8a876ec1b711e42a8059cfb1bad6` 与验收 ZIP check 一致。
-- 真机预览二维码（v0.0.3）：`~/Downloads/shizhongyouse-douyin-draft/preview-qr-7722071344598502185-v0.0.3.png`，有效期至 **2026-12-23 19:43（北京时间）**；旧码 v0.0.2 作废。
+- 本次（v0.0.4，Feed 色卡换色 + 会话随机化 `124d719`）上传包 sha256 `7841e0ecbf6cfe4396e4e53a49e326293019cd12c54c343e14ae2145469c6da0`（1,323,237 B），与验收 ZIP `5c9330e2…5195` 仅 `dy-build-meta.json` 时间戳、`project.config.json` appid/键序不同；代码 sha256 `d52270703b34cb73f1ed4e7bfeafdd02a817539980e769ef198a1f2e59f3d14a` 与验收 ZIP check 一致。
+- 真机预览二维码（v0.0.4）：`~/Downloads/shizhongyouse-douyin-draft/preview-qr-7722071344598502185-v0.0.4.png`，有效期至 **2026-12-23 20:05（北京时间）**；旧码 v0.0.2/v0.0.3 作废。
 - 背景：前端修复（#5）重建 `dist-douyin/` 清空了 `.douyin-interact-bridge-cli/`（原 task 记录丢失），一次不带 `--task` 的 upload 误建了新草稿 task `7722064890990955298`（app_id `tt2187573abeacec7f21`，空标题/无封面/未投稿，未做任何发布）；随后用 `upload dist-douyin --task 7722071344598502185 --title … --cover …` 把修复版传回原作品。**投稿只用 `7722071344598502185`**，误建的 `7722064890990955298` 不投稿、可忽略/如需清理另行处理。
 - 2026-12-22 后续：智深反馈「下一题」按钮底部留白（#6）仅改 H5（main `6b509cf`）；抖音版 PlayNext 距安全区底约 55 CSS px、Feed「换一题」约 18 CSS px 本就 ≥16，`dist-douyin/` 与 ZIP `eef4249f…3e53` 未变，草稿 v0.0.2 即最新（已核对 ZIP sha 与 CLI status）。
 - 简介（投稿前发布页核对）：见 §3 定稿
@@ -86,9 +86,9 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 | 界面截图 | ✅ 7 张 | 12-22 | `store/douyin/screenshots/` |
 | douyin 子工程适配 | ✅ 完成 | 12-22 | main `61e04c8` |
 | check errors 0 | ✅ dist 与 ZIP 均 errors 0 | 12-22 | warnings 5/6 条均在 SDK 层（已记录） |
-| 完整无头自检 | ✅ v0.0.3 重跑：4 份 actions（DPR1/2 全过）+ detail 冷启动，first_playable 48–51ms | 12-22 | `~/Downloads/shizhongyouse-douyin-evidence-v3/capture.json`（v1/v2 均为旧版，已作废） |
-| 终包 ZIP + SHA-256 | ✅ v0.0.3 `shizhongyouse-douyin-v1.zip` 4291da16…76fa | 12-22 | 1,323,020 B，14 条目（旧版 2b8a5e5e…、eef4249f… 作废） |
+| 完整无头自检 | ✅ v0.0.4 重跑：4 份 actions（DPR1/2 合计 6+24+24+24 步全过）+ detail 冷启动，first_playable 47–61ms；随机性 4 次首屏各异 | 12-22 | `~/Downloads/shizhongyouse-douyin-evidence-v4/capture.json`（v1–v3 均为旧版） |
+| 终包 ZIP + SHA-256 | ✅ v0.0.4 `shizhongyouse-douyin-v1.zip` 5c9330e2…5195 | 12-22 | 1,323,206 B，14 条目（旧版 2b8a5e5e…、eef4249f…、4291da16… 作废） |
 | 首期扶持问卷是否有效 | ⏳ 待确认 | — | — |
-| upload（草稿） | ✅ 视觉调整版已覆盖上传（version 0.0.3），处理成功，**未投稿** | 12-22 | task_id `7722071344598502185`；见 §5.1；误建草稿 task `7722064890990955298` 不使用 |
+| upload（草稿） | ✅ v0.0.4 已覆盖上传（version 0.0.4），处理成功，**未投稿** | 12-22 | task_id `7722071344598502185`；见 §5.1；误建草稿 task `7722064890990955298` 不使用 |
 | @zweizhao 确认投稿 | ⏳ | — | — |
 | 投稿 / publish_status_text | ⏳ | — | — |
