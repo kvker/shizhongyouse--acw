@@ -5,6 +5,7 @@
 - 玩法：读诗 → 四选一纯色块（不先显示色名）→ 揭晓色名 / 色值 / 节气 / 自写提示 → 一局 5 题 → 结算（猜中数 + 称号评语 + 本局色卡）→ 生成竖版分享卡。
 - 技术：Vite + TypeScript（strict）+ Vitest；游戏本体纯 **Canvas 2D**（高度 1560 设计坐标，宽度随屏幕比例自适应 640–1040）；无外链、无运行时网络请求；字体为本地 `.ttf` 子集。
 - GitHub Pages 测试站：<https://kvker.github.io/shizhongyouse--acw/>
+- 抖音小站子工程：`douyin/` → 构建到 `dist-douyin/`（说明见 [douyin/README.md](douyin/README.md)）
 
 ## 快速开始
 
@@ -12,8 +13,9 @@
 cd projects/game
 npm install            # 境内网络可加 --registry=https://registry.npmmirror.com（或换 https://registry.npmjs.org）
 npm run dev            # 本地开发 http://127.0.0.1:5173
-npm run check          # typecheck + test + build
+npm run check          # typecheck + test + build（H5）
 npm run preview        # 预览构建产物 http://127.0.0.1:4173
+npm run check:douyin   # 抖音小站子工程：TS 类型检查 + 打包到 dist-douyin/
 ```
 
 > 调试用固定种子：在 URL 后加 `?seed=任意字符串`，同一 seed 每局题目与选项顺序可复现（方便截图/回归）；不带则每局随机。
@@ -44,10 +46,14 @@ projects/game/
 │   └── ui/
 │       ├── theme.ts           # 宣纸/朱砂/石绿/靛青配色、字体与设计坐标常量
 │       └── draw.ts            # 圆角矩形、文字、折行、竖排、宣纸纹理、来源声明
+├── douyin/                    # 抖音小站子工程（Feed/详情两场景、dy SDK 适配，见 douyin/README.md）
+├── dist-douyin/               # 抖音小站构建产物（check / selftest / pack 的输入）
 ├── scripts/
 │   ├── build-bank.mjs         # 题库生成（可复现）：字段白名单、难度、clue、干扰项
+│   ├── build-douyin.mjs       # 抖音小站子工程构建（Vite 多入口 → dist-douyin/）
 │   ├── curated.mjs            # 首版 82 题人工名单 + 手写 clue
-│   └── subset-font.py         # Noto Serif SC 字体子集化（fonttools）
+│   └── subset-font.py         # Noto Serif SC 字体子集化（fonttools；扫描 src + douyin/src 用字）
+├── tsconfig.douyin.json       # 抖音子工程 TypeScript 检查配置
 └── AGENTS.md
 ```
 
@@ -74,7 +80,7 @@ projects/game/
 ```bash
 # 源字体：npm 包 @expo-google-fonts/noto-serif-sc 解包目录（含 400Regular/600SemiBold/700Bold 与 LICENSE_FONT）
 python3 -m pip install fonttools
-python3 scripts/subset-font.py <NotoSerifSC 源字体目录>          # 只纳入源码 + 首版 82 题的用字
+python3 scripts/subset-font.py <NotoSerifSC 源字体目录>          # 只纳入 src + douyin/src 源码 + 首版 82 题的用字
 python3 scripts/subset-font.py <NotoSerifSC 源字体目录> --all-bank  # 需要展示全量 384 题时再带上
 ```
 

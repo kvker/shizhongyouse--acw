@@ -11,7 +11,10 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run test && npm run build",
-    "data:build": "node scripts/build-bank.mjs"
+    "data:build": "node scripts/build-bank.mjs",
+    "typecheck:douyin": "tsc -p tsconfig.douyin.json --noEmit",
+    "build:douyin": "node scripts/build-douyin.mjs",
+    "check:douyin": "npm run typecheck:douyin && npm run build:douyin"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

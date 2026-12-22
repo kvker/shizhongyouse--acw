@@ -11,7 +11,7 @@
   LICENSE_FONT
 （来自 npm 包 @expo-google-fonts/noto-serif-sc；只把子集产物与 OFL 许可放进仓库。）
 
-字符集 = 源码 src/**/*.ts 与 src/data/v1.questions.json 里出现的全部字符 + ASCII 可见字符 + 常用中文标点；
+字符集 = 源码 src/**/*.ts、douyin/src/**/*.ts 与 src/data/v1.questions.json 里出现的全部字符 + ASCII 可见字符 + 常用中文标点；
 加 --all-bank 时把 colors.poem.json 全量 384 题也纳入（后续开放全量题库时用）。
 """
 import json
@@ -33,7 +33,7 @@ EXTRA = "，。；、！？：（）《》〈〉「」『』【】“”‘’�
 
 
 def collect_chars(include_all_bank: bool) -> str:
-    files = list(SRC.rglob("*.ts")) + list(SRC.rglob("*.tsx"))
+    files = list(SRC.rglob("*.ts")) + list(SRC.rglob("*.tsx")) + list((ROOT / "douyin" / "src").rglob("*.ts"))
     chars = set(chr(c) for c in range(0x20, 0x7F))
     chars.update(EXTRA)
     for f in files:

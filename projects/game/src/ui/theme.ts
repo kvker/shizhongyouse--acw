@@ -18,6 +18,12 @@ export const PALETTE = {
 
 export const FONT_FAMILY = 'ShiZhongSerif';
 
+/** 运行时字体族覆盖：抖音小站用 dy.loadFont 拿到的字体族名时设置（H5 保持默认 @font-face 族名） */
+let fontFamilyOverride: string | null = null;
+export function setFontFamily(family: string | null): void {
+  fontFamilyOverride = family;
+}
+
 /** 设计坐标：高度固定 1560，宽度按屏幕比例在 [640, 1040] 内浮动。 */
 export const DESIGN = {
   height: 1560,
@@ -32,6 +38,7 @@ export const FONT = {
 } as const;
 
 export function font(weight: number, size: number): string {
+  if (fontFamilyOverride) return `${weight} ${size}px ${fontFamilyOverride}, serif`;
   return `${weight} ${size}px ${FONT_FAMILY}, "Songti SC", "STSong", "Noto Serif SC", serif`;
 }
 

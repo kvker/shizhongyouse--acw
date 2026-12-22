@@ -202,12 +202,13 @@ export function paperTexture(W: number, H: number): HTMLCanvasElement {
     ctx.arc(rnd() * W, rnd() * H, 0.6 + rnd() * 1.1, 0, Math.PI * 2);
     ctx.fill();
   }
-  // 暗角
-  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
-  g.addColorStop(0, 'rgba(120, 88, 48, 0)');
-  g.addColorStop(1, 'rgba(120, 88, 48, 0.14)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  // 四周淡淡的暗角：用半透明色带代替 CanvasGradient（部分原生 2D 宿主在渐变前会继承上次填充的透明度）
+  const edge = 'rgba(120, 88, 48, 0.07)';
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, W, 28);
+  ctx.fillRect(0, H - 28, W, 28);
+  ctx.fillRect(0, 0, 22, H);
+  ctx.fillRect(W - 22, 0, 22, H);
 
   paperCache.set(key, c);
   return c;

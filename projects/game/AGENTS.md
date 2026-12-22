@@ -1,6 +1,6 @@
 # projects/game 工作单元说明
 
-「诗中有色」—— 看一句中国古诗，从四个色块里猜出对应的中国传统色；竖屏 H5 游戏，移动端优先，只做抖音小站。项目草案见 `background/project-brief-draft.md`，源数据见 `background/zhongguose.union.json`；当前已实现 H5 v1（题库 + Canvas 2D 游戏 + GitHub Pages 发布），抖音小站子工程待做。
+「诗中有色」—— 看一句中国古诗，从四个色块里猜出对应的中国传统色；竖屏 H5 游戏，移动端优先，只做抖音小站。项目草案见 `background/project-brief-draft.md`，源数据见 `background/zhongguose.union.json`；当前已实现 H5 v1（题库 + Canvas 2D 游戏 + GitHub Pages 发布）与抖音小站子工程 `douyin/`（构建到 `dist-douyin/`，适配说明见 `douyin/README.md`）。
 
 ## 目录约定
 
@@ -25,7 +25,7 @@ projects/game/
 └── vite.config.ts          # Vite（base './'）+ Vitest
 ```
 
-- 抖音小站子工程放在 `projects/game/douyin/`（待创建，M4）。
+- 抖音小站子工程在 `projects/game/douyin/`（源）→ `npm run build:douyin` 输出 `projects/game/dist-douyin/`（`check / selftest / pack` 的输入）；详见 `douyin/README.md`。
 - 本目录只放交付物与强相关技术文档（README/AGENTS）；计划、需求、评审、进度写在 ACW `artifacts/`。
 
 ## 技术栈与关键决策（2026-12-22，负责人拍板）
@@ -49,9 +49,12 @@ npm run build               # 类型检查 + vite build -> dist/
 npm run check               # typecheck + test + build
 npm run preview             # 预览构建（127.0.0.1:4173）
 npm run data:build          # 重新生成 src/data/colors.poem.json 与 v1.questions.json（可加 -- --analyze）
+npm run check:douyin        # 抖音小站子工程：tsc -p tsconfig.douyin.json + vite 多入口打包 → dist-douyin/
 ```
 
-- 字体子集：`python3 scripts/subset-font.py <NotoSerifSC 源字体目录>`（需 `fonttools`；改了界面文案或数据用字后重跑，详见 README）。
+- 抖音小站（`douyin/src/main.ts`）：`dy.watchSafeArea` 取 `safeArea/avoidAreas` 算 `box`；场景在虚拟画布（Feed 440×830、详情 440×930）里布局并等比放进 `box`；生命周期只用 `dy.onLifecycleChange`；`dy.deferFeedReady()` 首帧可玩后调用；字体 `FontFace`（`ShiZhongSerif` 400/600/700，回退 `dy.loadFont`）；存档用同一份 `src/lib/storage.ts`（localStorage + 内存降级，`h5.local-storage` 提醒为预期）。固定种子 `FIXED_SEED='shizhongyouse-v1'`，各路径题目顺序见 `douyin/README.md`。
+
+- 字体子集：`python3 scripts/subset-font.py <NotoSerifSC 源字体目录>`（需 `fonttools`；扫描 `src/` 与 `douyin/src/` 的用字，改了文案或数据后重跑并重新构建 H5 与 douyin；字体缺 `✕` 字形，douyin 用矢量笔画）。
 - 调试：URL 加 `?seed=xxx` 可复现一局；`window.__szys` 暴露 `GameApp` 实例（供自动化验证）。
 - 发布：推 `main` 后 GitHub Actions（`.github/workflows/pages.yml`）自动 `npm ci && npm run check` 并部署 `projects/game/dist` 到 GitHub Pages。
 
