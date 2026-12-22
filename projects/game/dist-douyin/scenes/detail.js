@@ -1,4 +1,4 @@
-import { A as CREDIT_TEXT, C as drawPoemLines, D as strokeRoundRect, E as measureText, N as PALETTE, O as wrapPoem, S as toVirtual, T as fillRoundRect, _ as applyVirtual, b as inRect, c as getProgress, d as pool, f as roundRank, g as formatDate, h as startFromCover, i as ensureRound, j as FONT, k as wrapText, l as getRound, m as roundTotal, n as detailChoose, p as roundScore, r as detailNext, t as backToCover, u as newRound, v as drawCross, w as drawText, x as paintBackground, y as fitBox } from "../chunks/session-BK0eCBKn.js";
+import { A as CREDIT_TEXT, C as drawText, D as strokeRoundRect, N as PALETTE, O as wrapPoem, S as drawPoemLines, T as measureText, _ as drawCross, b as paintBackground, c as getRound, d as roundRank, f as roundScore, g as applyVirtual, h as formatDate, i as ensureRound, j as FONT, k as wrapText, l as newRound, m as startFromCover, n as detailChoose, p as roundTotal, r as detailNext, s as getProgress, t as backToCover, u as pool, v as fitBox, w as fillRoundRect, x as toVirtual, y as inRect } from "../chunks/session-C12YgNuj.js";
 // douyin/src/scenes/detail.ts
 /**
 * 详情页场景（抖音小站）：完整一局 5 题 → 结算 → 分享卡。

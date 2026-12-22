@@ -467,10 +467,22 @@ function recordRound(progress, score, total, seenIds) {
 /**
 * 抖音小站两个场景（Feed / 详情页）共用的题库、进度与状态。
 * ES 模块只执行一次：Feed 与详情页拿到同一份进度；切页保留进度。
-* 所有随机都来自固定种子 FIXED_SEED（`shizhongyouse-v1`），每局题目与选项顺序可复现。
+* 每次进入（模块加载）生成一个新的会话种子：Feed 首题、换一题、每局题目与选项顺序都随机且不可预测；
+* 同一局内题目不重复（shuffle 后取前 5 题）。不设固定种子/测试分支——无头自检用例只断言流程与画面变化，不依赖具体题目。
 */
-/** 固定种子：同一种子下 Feed 轮播、每局题目、选项顺序完全可复现 */
-var FIXED_SEED = "shizhongyouse-v1";
+/** 会话随机种子：优先 crypto.getRandomValues，退化为时间 + Math.random；仅本次加载有效 */
+function newSessionSeed() {
+	try {
+		if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+			const buf = /* @__PURE__ */ new Uint32Array(2);
+			crypto.getRandomValues(buf);
+			return `${buf[0].toString(36)}${buf[1].toString(36)}`;
+		}
+	} catch {}
+	return `${Date.now().toString(36)}-${Math.floor(Math.random() * 4294967296).toString(36)}`;
+}
+var SESSION_SEED = newSessionSeed();
+var rngSeq = 0;
 var pool = v1_questions_default;
 var byName = new Map(colors_poem_default.map((c) => [c.name, c]));
 /** 本地存档：localStorage + 异常降级内存态（不接 dy 云存档，按负责人 2026-12-22 拍板） */
@@ -479,51 +491,71 @@ var progressState = loadProgress(store);
 function getProgress() {
 	return progressState;
 }
-function rngFrom(key) {
-	return mulberry32(hashSeed(`${FIXED_SEED}:${key}`));
+/** 每次调用都给一个独立的随机流（计数器保证 feed 轮播 / 各局 / 选项之间不相关） */
+function nextRng(tag) {
+	return mulberry32(hashSeed(`${SESSION_SEED}:${tag}:${rngSeq++}`));
 }
-function makeFeedView(index) {
-	const i = (index % pool.length + pool.length) % pool.length;
-	return {
-		index: i,
-		view: buildQuestionView(pool[i], byName, rngFrom(`feed:${i}`)),
-		revealed: false,
-		chosen: null,
-		reveal: 0
-	};
+/** 色卡候选：饱和度/明度适中的传统色（太浅的月白之类和宣纸底/mark 不清，留给详情猜色） */
+function isSwatchCandidate(c) {
+	const [r, g, b] = c.rgb.map((v) => v / 255);
+	const max = Math.max(r, g, b);
+	const min = Math.min(r, g, b);
+	const l = (max + min) / 2;
+	const d = max - min;
+	return (d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))) >= .24 && l >= .22 && l <= .78;
 }
-/** Feed 当前展示的题（模块级状态：从详情页返回 Feed 时保持原来的题与揭晓状态） */
-var feed = makeFeedView(0);
-/** Feed 点色块：立即揭晓（返回 true 表示这次点击产生了新反馈） */
-function feedChoose(i) {
-	if (feed.revealed) return false;
-	if (i < 0 || i >= feed.view.options.length) return false;
-	feed.revealed = true;
-	feed.chosen = i;
-	feed.reveal = 0;
+function rgbDist(a, b) {
+	const dr = a.rgb[0] - b.rgb[0];
+	const dg = a.rgb[1] - b.rgb[1];
+	const db = a.rgb[2] - b.rgb[2];
+	return Math.sqrt(dr * dr + dg * dg + db * db);
+}
+/** 随机挑一排色卡：贪心保证两两色差（RGB 欧氏距离 ≥ 阈值），挑不满再逐级放宽 */
+function pickFeedPalette() {
+	const rng = nextRng("feed-palette");
+	const candidates = shuffle(colors_poem_default.filter((c) => c.poem && c.author && c.poemSource && isSwatchCandidate(c)), rng);
+	const picked = [];
+	for (const threshold of [
+		120,
+		90,
+		60,
+		0
+	]) {
+		for (const c of candidates) {
+			if (picked.length >= 5) break;
+			if (picked.includes(c)) continue;
+			if (threshold === 0 || picked.every((p) => rgbDist(p, c) >= threshold)) picked.push(c);
+		}
+		if (picked.length >= 5) break;
+	}
+	return picked.slice(0, 5);
+}
+/** Feed 状态（模块级：从详情返回 Feed 时保留已选颜色与色卡；每次进入重新随机一组） */
+var feedState = {
+	palette: pickFeedPalette(),
+	selected: null
+};
+/** Feed 单击某个色卡：切换整屏底色（返回 true 表示这次点击产生了新反馈） */
+function feedSelect(i) {
+	if (i < 0 || i >= feedState.palette.length) return false;
+	if (feedState.selected === i) return false;
+	feedState.selected = i;
 	return true;
-}
-/** Feed 换一题：按题库固定顺序轮播 */
-function feedNext() {
-	Object.assign(feed, makeFeedView(feed.index + 1));
 }
 var roundState = null;
 var seqCounter = 0;
 function getRound() {
 	return roundState;
 }
-function buildRoundQuestions(seq, first) {
-	const rng = rngFrom(`round:${seq}`);
-	let picks;
-	if (first) picks = [first, ...shuffle(pool.filter((q) => q.id !== first.id), rng).slice(0, 4)];
-	else picks = shuffle(pool, rng).slice(0, 5);
-	return picks.map((q) => buildQuestionView(q, byName, rng));
+function buildRoundQuestions() {
+	const rng = nextRng("round");
+	return shuffle(pool, rng).slice(0, 5).map((q) => buildQuestionView(q, byName, rng));
 }
-/** 开一局新题（seq 递增：同一种子下第 1 局、第 2 局……都固定可复现） */
-function newRound(first) {
+/** 开一局新题：每次都从当前会话随机流里重新抽 5 题（「再来一局」「开始猜色」都换题） */
+function newRound() {
 	const seq = seqCounter++;
 	roundState = {
-		questions: buildRoundQuestions(seq, first),
+		questions: buildRoundQuestions(),
 		index: 0,
 		answers: [],
 		revealed: false,
@@ -531,26 +563,25 @@ function newRound(first) {
 		reveal: 0,
 		screen: "play",
 		roundSeq: seq,
-		newBest: false,
-		fromFeed: Boolean(first)
+		newBest: false
 	};
 	return roundState;
 }
 /**
 * 详情页挂载时调用：
-* - 没有进行中的局：从 Feed 当前的诗开一局（Feed→详情接续）；详情冷启动则先到封面页（showCover=true）；
-* - 已有一局正在进行：保留进度；
-* - 上一局已结算：用 Feed 当前的诗开新一局。
+* - 没有进行中的局：随机开一局（详情冷启动则先到封面页，showCover=true；从 Feed 进入直接进第 1 题）；
+* - 已有一局正在进行（且未结算）：保留进度；
+* - 上一局已结算：随机开新一局。
 */
 function ensureRound(showCover) {
 	if (roundState && roundState.screen === "play") return roundState;
-	const next = newRound(feed.view.question);
+	const next = newRound();
 	if (showCover) next.screen = "cover";
 	return next;
 }
-/** 封面页「开始猜色」：开一局新题并进入第 1 题 */
+/** 封面页「开始猜色」：随机开一局新题并进入第 1 题（不强绑定 Feed 当前诗，避免反复同一题开头） */
 function startFromCover() {
-	return newRound(feed.view.question);
+	return newRound();
 }
 /** 详情页点色块 */
 function detailChoose(i) {
@@ -600,4 +631,4 @@ function roundRank() {
 function backToCover() {
 	if (roundState) roundState.screen = "cover";
 }
-export { CREDIT_TEXT as A, drawPoemLines as C, strokeRoundRect as D, measureText as E, FONT_FAMILY as M, PALETTE as N, wrapPoem as O, setFontFamily as P, toVirtual as S, fillRoundRect as T, applyVirtual as _, feed as a, inRect as b, getProgress as c, pool as d, roundRank as f, formatDate as g, startFromCover as h, ensureRound as i, FONT as j, wrapText as k, getRound as l, roundTotal as m, detailChoose as n, feedChoose as o, roundScore as p, detailNext as r, feedNext as s, backToCover as t, newRound as u, drawCross as v, drawText as w, paintBackground as x, fitBox as y };
+export { CREDIT_TEXT as A, drawText as C, strokeRoundRect as D, paperTexture as E, setFontFamily as F, FONT_FAMILY as M, PALETTE as N, wrapPoem as O, font as P, drawPoemLines as S, measureText as T, drawCross as _, feedSelect as a, paintBackground as b, getRound as c, roundRank as d, roundScore as f, applyVirtual as g, formatDate as h, ensureRound as i, FONT as j, wrapText as k, newRound as l, startFromCover as m, detailChoose as n, feedState as o, roundTotal as p, detailNext as r, getProgress as s, backToCover as t, pool as u, fitBox as v, fillRoundRect as w, toVirtual as x, inRect as y };

@@ -1,72 +1,173 @@
 /**
- * Feed 场景（抖音小站）：只用独立单击。
- * 展示一句诗 + 四个纯色块；点一下色块立即揭晓对错、色名与色值，并可点「换一题」再看一句。
- * 不弹窗/Toast/面板，不接完整局；进详情用平台主按钮（宿主提供，本场景不自绘入口）。
+ * Feed 场景（抖音小站）：只用独立单击（平台规范禁横向滑动/拖动/长按）。
+ * 默认宣纸底；一排 5 个静态传统色色卡（每次进入随机挑一组，不滚动）；
+ * 单击色卡 → 整屏立即铺成该色，中间显示色名（大字）+ hex/RGB + 该色对应的一句公版古诗 + 出处；
+ * 再点另一个再换。标题/副标题白字 + 深色描边/阴影，深浅底色都清晰（浅色底再有上下暗角兜底）。
+ * Feed 不承载完整局：进详情走平台「进入详情」主按钮（宿主提供，本场景不自绘入口）。
  */
 
-import { FONT, PALETTE } from '../../../src/ui/theme';
-import { drawPoemLines, drawText, fillRoundRect, strokeRoundRect, wrapPoem } from '../../../src/ui/draw';
-import type { Point, Scene, SceneApp } from '../shared/host';
-import { applyVirtual, drawCross, fitBox, inRect, paintBackground, toVirtual, type Fit, type Rect } from '../shared/layout';
-import { feed, feedChoose, feedNext } from '../shared/session';
+import { drawText, fillRoundRect, measureText, paperTexture, strokeRoundRect, wrapPoem } from '../../../src/ui/draw';
+import { FONT, font, PALETTE } from '../../../src/ui/theme';
+import type { Box, Point, Scene, SceneApp } from '../shared/host';
+import { applyVirtual, fitBox, inRect, paintBackground, toVirtual, type Fit, type Rect } from '../shared/layout';
+import { FEED_SWATCH_COUNT, feedSelect, feedState, type FeedSwatch } from '../shared/session';
 
 const VW = 440;
-// 纵向压紧（原 830）：fitBox 按 min(boxW/VW, boxH/VH) 缩放，VH 变小 → 画面更大、底部留白更少
-const VH = 768;
+const VH = 800;
 const TAP_SLOP = 22; // 手指移动超过这个逻辑像素就不算点按（把滑动留给宿主翻页）
 const TAP_TIME = 750; // 按住超过这个毫秒数就不算点按
-const REVEAL_SECONDS = 0.32;
 
-const CARD: Rect = { x: 8, y: 100, w: 424, h: 158 };
-const BLOCK_TOP = 276;
-const BLOCK_GAP = 12;
-const BLOCK_W = (VW - 16 - BLOCK_GAP) / 2; // 206
-const BLOCK_H = 118;
-const BLOCKS: Rect[] = [
-  { x: 8, y: BLOCK_TOP, w: BLOCK_W, h: BLOCK_H },
-  { x: 8 + BLOCK_W + BLOCK_GAP, y: BLOCK_TOP, w: BLOCK_W, h: BLOCK_H },
-  { x: 8, y: BLOCK_TOP + BLOCK_H + BLOCK_GAP, w: BLOCK_W, h: BLOCK_H },
-  { x: 8 + BLOCK_W + BLOCK_GAP, y: BLOCK_TOP + BLOCK_H + BLOCK_GAP, w: BLOCK_W, h: BLOCK_H },
-];
-const NEXT_BTN: Rect = { x: 110, y: 664, w: 220, h: 76 };
+// 色卡行：5 个 80×96 虚拟单位（×≥1.12 设计像素 → 命中区 ≥88×88 设计像素）
+const SWATCH_TOP = 606;
+const SWATCH_W = 80;
+const SWATCH_H = 96;
+const SWATCH_GAP = 6;
+const SWATCH_X0 = (VW - (FEED_SWATCH_COUNT * SWATCH_W + (FEED_SWATCH_COUNT - 1) * SWATCH_GAP)) / 2;
+const SWATCHES: Rect[] = Array.from({ length: FEED_SWATCH_COUNT }, (_, i) => ({
+  x: SWATCH_X0 + i * (SWATCH_W + SWATCH_GAP),
+  y: SWATCH_TOP,
+  w: SWATCH_W,
+  h: SWATCH_H,
+}));
 
-type Hit = { kind: 'block'; index: number; rect: Rect } | { kind: 'next'; rect: Rect };
+const OUTLINE = 'rgba(30, 22, 14, 0.82)';
 
-function findHit(p: Point): Hit | null {
-  if (!feed.revealed) {
-    for (let i = 0; i < BLOCKS.length; i++) {
-      if (inRect(p, BLOCKS[i])) return { kind: 'block', index: i, rect: BLOCKS[i] };
-    }
-    return null;
-  }
-  if (inRect(p, NEXT_BTN)) return { kind: 'next', rect: NEXT_BTN };
-  return null;
+/**
+ * Feed 用「整屏水平中线居中」的可用区：
+ * 右侧平台互动列（头像/赞/评/藏）会被 main.ts 从 box 里扣掉，导致 box 整体偏左；
+ * 这里以整屏中线为准，取左右对称的留白 = max(box.left, W - box.right)，右侧仍不越过 box.right（不压互动列）。
+ * 没有 avoidAreas（如详情页 / 模拟器）时与 box 完全相同。
+ */
+function feedBox(app: SceneApp): Box | null {
+  const b = app.box;
+  if (!b) return null;
+  const side = Math.max(b.left, app.W - b.right);
+  const left = side;
+  const right = app.W - side;
+  if (right - left < 200) return b;
+  return { left, right, top: b.top, bottom: b.bottom };
 }
 
-function easeOutCubic(t: number): number {
-  const c = Math.max(0, Math.min(1, t));
-  return 1 - (1 - c) ** 3;
+function feedFit(app: SceneApp): Fit | null {
+  const b = feedBox(app);
+  return b ? fitBox(b, VW, VH) : null;
+}
+
+function hitSwatch(p: Point): number {
+  for (let i = 0; i < SWATCHES.length; i++) {
+    if (inRect(p, SWATCHES[i])) return i;
+  }
+  return -1;
+}
+
+/** 白字 + 深色描边：深浅底色都清晰（不用 shadowBlur，避免 canvas2d 性能告警） */
+function outlinedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  opts: { size: number; weight?: number; strokeW: number; align?: CanvasTextAlign; maxWidth?: number; alpha?: number },
+): void {
+  drawText(ctx, text, x, y, {
+    size: opts.size,
+    weight: opts.weight ?? FONT.semibold,
+    color: '#FFFDF7',
+    align: opts.align ?? 'center',
+    maxWidth: opts.maxWidth,
+    alpha: opts.alpha,
+    stroke: { color: OUTLINE, width: opts.strokeW },
+  });
+}
+
+/** 整屏铺色：该色 + 轻微纸纹 + 上下暗角（浅色底上白字也清楚） */
+function paintSelectedBg(ctx: CanvasRenderingContext2D, app: SceneApp, hex: string): void {
+  ctx.fillStyle = hex;
+  ctx.fillRect(0, 0, app.W, app.H);
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  ctx.drawImage(paperTexture(720, 1560), 0, 0, app.W, app.H);
+  ctx.restore();
+  const g = ctx.createLinearGradient(0, 0, 0, app.H);
+  g.addColorStop(0, 'rgba(20, 14, 8, 0.24)');
+  g.addColorStop(0.32, 'rgba(20, 14, 8, 0)');
+  g.addColorStop(0.72, 'rgba(20, 14, 8, 0)');
+  g.addColorStop(1, 'rgba(20, 14, 8, 0.30)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, app.W, app.H);
+}
+
+function drawInfo(ctx: CanvasRenderingContext2D, sw: FeedSwatch): void {
+  const cx = VW / 2;
+  // 色名（大字）
+  outlinedText(ctx, sw.name, cx, 276, { size: 64, weight: FONT.bold, strokeW: 8, maxWidth: VW - 72 });
+  // hex · RGB
+  outlinedText(ctx, `${sw.hex} · RGB ${sw.rgb.join(', ')}`, cx, 342, {
+    size: 23,
+    weight: FONT.semibold,
+    strokeW: 4,
+    maxWidth: VW - 80,
+  });
+  // 该色的一句公版古诗（来自 colors.poem.json）：白字 + 深色描边 + 阴影
+  const lines = wrapPoem(ctx, sw.poem, 27, VW - 84, FONT.semibold);
+  const lineH = 38;
+  const firstY = 408;
+  const poemW = lines.reduce((m, l) => Math.max(m, measureText(ctx, l, 27, FONT.semibold)), 0);
+  const left = cx - poemW / 2;
+  ctx.save();
+  ctx.font = font(FONT.semibold, 27);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = OUTLINE;
+  lines.forEach((line, i) => ctx.strokeText(line, left, firstY + i * lineH));
+  ctx.restore();
+  lines.forEach((line, i) => {
+    drawText(ctx, line, left, firstY + i * lineH, { size: 27, weight: FONT.semibold, color: '#FFFDF7', align: 'left' });
+  });
+  const authorY = firstY + (lines.length - 1) * lineH + 46;
+  outlinedText(ctx, `—— ${sw.author}《${sw.poemSource}》`, cx, authorY, {
+    size: 20,
+    weight: FONT.regular,
+    strokeW: 3,
+    maxWidth: VW - 80,
+    alpha: 0.95,
+  });
+}
+
+function drawIntro(ctx: CanvasRenderingContext2D): void {
+  const cx = VW / 2;
+  drawText(ctx, '点一抹中国色', cx, 300, { size: 46, weight: FONT.bold, color: PALETTE.ink });
+  drawText(ctx, '看看它的名字与诗句', cx, 360, { size: 26, color: PALETTE.inkSoft });
+}
+
+function drawSwatches(ctx: CanvasRenderingContext2D): void {
+  feedState.palette.forEach((sw, i) => {
+    const r = SWATCHES[i];
+    const selected = feedState.selected === i;
+    fillRoundRect(ctx, r.x, r.y, r.w, r.h, 16, sw.hex);
+    // 细描边（深/浅底都能看出边界）
+    strokeRoundRect(ctx, r.x, r.y, r.w, r.h, 16, 'rgba(43, 33, 24, 0.18)', 1.5);
+    strokeRoundRect(ctx, r.x + 2, r.y + 2, r.w - 4, r.h - 4, 14, 'rgba(255, 253, 247, 0.55)', 1.5);
+    if (!selected) return;
+    // 选中：白色外环 + 右上角对勾
+    strokeRoundRect(ctx, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 20, 'rgba(255, 253, 247, 0.4)', 2);
+    strokeRoundRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, 18, '#FFFDF7', 3.5);
+    ctx.beginPath();
+    ctx.arc(r.x + r.w - 10, r.y + 10, 11, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFDF7';
+    ctx.fill();
+    drawText(ctx, '✓', r.x + r.w - 10, r.y + 11, { size: 16, weight: FONT.bold, color: PALETTE.ink });
+  });
 }
 
 export function createScene(): Scene {
   let app: SceneApp | null = null;
-  let press: { id: number; cx: number; cy: number; time: number; moved: boolean; hit: Hit } | null = null;
+  let press: { id: number; cx: number; cy: number; time: number; moved: boolean; index: number } | null = null;
 
   function currentFit(): Fit | null {
-    if (!app || !app.box) return null;
-    return fitBox(app.box, VW, VH);
-  }
-
-  function activate(hit: Hit): void {
-    if (!app) return;
-    if (hit.kind === 'block') {
-      if (feedChoose(hit.index)) app.vibrate();
-    } else if (hit.kind === 'next') {
-      feedNext();
-      app.vibrate();
-    }
-    press = null;
-    app.invalidate();
+    if (!app) return null;
+    return feedFit(app);
   }
 
   return {
@@ -88,23 +189,19 @@ export function createScene(): Scene {
       press = null;
     },
 
-    update(dt) {
-      if (feed.revealed && feed.reveal < 1) {
-        feed.reveal = Math.min(1, feed.reveal + dt / REVEAL_SECONDS);
-        return feed.reveal < 1;
-      }
-      return false;
+    update() {
+      return false; // 静态画面：无动画，等下一次点按再重绘
     },
 
     onPointer(type, p, e) {
-      if (!app || !app.box) return;
+      if (!app) return;
       const fit = currentFit();
       if (!fit) return;
       if (type === 'pointerdown') {
         if (press) return;
-        const hit = findHit(toVirtual(p, fit));
-        if (!hit) return;
-        press = { id: e.pointerId, cx: e.clientX, cy: e.clientY, time: e.timeStamp, moved: false, hit };
+        const index = hitSwatch(toVirtual(p, fit));
+        if (index < 0) return;
+        press = { id: e.pointerId, cx: e.clientX, cy: e.clientY, time: e.timeStamp, moved: false, index };
         app.invalidate();
         return;
       }
@@ -115,17 +212,11 @@ export function createScene(): Scene {
       }
       if (type === 'pointerup') {
         if (!press.moved && e.timeStamp - press.time <= TAP_TIME) {
-          // 安全区可能在按下和抬手之间变化，按当前的 box 再确认一次命中
-          const fresh = findHit(toVirtual(p, fit));
-          const same =
-            fresh &&
-            press.hit.kind === fresh.kind &&
-            (press.hit.kind !== 'block' || (fresh.kind === 'block' && fresh.index === press.hit.index));
-          if (same) activate(press.hit);
-          else press = null;
-        } else {
-          press = null;
+          // 安全区可能在按下和抬手之间变化：按当前 box 重新确认命中同一色卡
+          const fresh = hitSwatch(toVirtual(p, fit));
+          if (fresh === press.index && feedSelect(fresh)) app.vibrate();
         }
+        press = null;
         app.invalidate();
         return;
       }
@@ -138,110 +229,21 @@ export function createScene(): Scene {
     render(ctx) {
       if (!app) return;
       paintBackground(ctx, app);
-      if (!app.box) return;
-      const fit = fitBox(app.box, VW, VH);
-      const qv = feed.view;
-      const q = qv.question;
-      const t = easeOutCubic(feed.reveal);
-
+      const fit = feedFit(app);
+      if (!fit) return;
+      const selected = feedState.selected !== null ? feedState.palette[feedState.selected] : null;
+      if (selected) paintSelectedBg(ctx, app, selected.hex);
       applyVirtual(ctx, fit);
+      const cx = VW / 2;
 
-      // 标题与引导
-      drawText(ctx, '诗中有色', VW / 2, 32, { size: 42, weight: FONT.bold, color: PALETTE.ink });
-      drawText(ctx, '点色块 · 猜诗中那抹中国色', VW / 2, 76, {
-        size: 28,
-        weight: FONT.semibold,
-        color: PALETTE.inkSoft,
-        maxWidth: VW - 16,
-      });
+      // 标题与副标题：白字 + 深色描边/阴影（深浅底色都清晰）
+      outlinedText(ctx, '诗中有色', cx, 60, { size: 58, weight: FONT.bold, strokeW: 8 });
+      outlinedText(ctx, '点色卡 · 换一抹中国色', cx, 112, { size: 26, weight: FONT.semibold, strokeW: 4, maxWidth: VW - 48 });
 
-      // 诗句卡片
-      fillRoundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18, PALETTE.card);
-      strokeRoundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18, PALETTE.line, 1.5);
-      const lines = wrapPoem(ctx, q.poem, 29, CARD.w - 36, FONT.semibold);
-      const lineH = 38;
-      const authorY = CARD.y + CARD.h - 22;
-      const areaTop = CARD.y + 10;
-      const areaBottom = authorY - 18;
-      const blockH = lines.length * lineH;
-      const firstY = areaTop + (areaBottom - areaTop - blockH) / 2 + lineH / 2 - 2;
-      drawPoemLines(ctx, lines, VW / 2, firstY, lineH, { size: 29, weight: FONT.semibold, color: PALETTE.ink });
-      drawText(ctx, `—— ${q.author}《${q.poemSource}》`, CARD.x + CARD.w - 16, authorY, {
-        size: 26,
-        color: PALETTE.inkSoft,
-        align: 'right',
-        maxWidth: CARD.w - 32,
-      });
+      if (selected) drawInfo(ctx, selected);
+      else drawIntro(ctx);
+      drawSwatches(ctx);
 
-      // 四个纯色块（揭晓前不显示色名）
-      qv.options.forEach((opt, i) => {
-        const b = BLOCKS[i];
-        const pressed = Boolean(press && !press.moved && press.hit.kind === 'block' && press.hit.index === i && !feed.revealed);
-        const s = pressed ? 1.03 : 1;
-        const bx = b.x - ((b.w * (s - 1)) / 2);
-        const by = b.y - ((b.h * (s - 1)) / 2);
-        const bw = b.w * s;
-        const bh = b.h * s;
-        fillRoundRect(ctx, bx, by, bw, bh, 18, opt.hex);
-        strokeRoundRect(ctx, bx, by, bw, bh, 18, 'rgba(43, 33, 24, 0.14)', 1.5);
-        if (!feed.revealed) return;
-        const isCorrect = i === qv.correctIndex;
-        const isChosen = feed.chosen === i;
-        if (!isCorrect && !isChosen) {
-          fillRoundRect(ctx, bx, by, bw, bh, 18, `rgba(244, 234, 216, ${(0.32 * t).toFixed(3)})`);
-        }
-        if (isChosen && !isCorrect) {
-          fillRoundRect(ctx, bx, by, bw, bh, 18, `rgba(43, 33, 24, ${(0.5 * t).toFixed(3)})`);
-          drawCross(ctx, bx + bw / 2, by + bh / 2, 40, `rgba(255, 249, 238, ${(0.95 * t).toFixed(3)})`, 8);
-        }
-        if (isCorrect) {
-          ctx.save();
-          ctx.globalAlpha *= t;
-          strokeRoundRect(ctx, bx - 3, by - 3, bw + 6, bh + 6, 21, PALETTE.gold, 6);
-          ctx.beginPath();
-          ctx.arc(bx + bw - 24, by + 24, 16, 0, Math.PI * 2);
-          ctx.fillStyle = PALETTE.malachite;
-          ctx.fill();
-          drawText(ctx, '✓', bx + bw - 24, by + 25, { size: 22, weight: FONT.bold, color: PALETTE.paperText });
-          ctx.restore();
-        }
-      });
-
-      // 下方：未揭晓提示 / 揭晓答案 + 换一题
-      if (!feed.revealed) {
-        drawText(ctx, '单击色块，揭晓这首诗里的中国色', VW / 2, 618, {
-          size: 27,
-          weight: FONT.semibold,
-          color: PALETTE.inkSoft,
-          maxWidth: VW - 48,
-        });
-        drawText(ctx, '四个色块只显示颜色', VW / 2, 658, { size: 26, color: PALETTE.inkFaint });
-        ctx.restore();
-        return;
-      }
-
-      const correct = feed.chosen === qv.correctIndex;
-      ctx.save();
-      ctx.globalAlpha *= t;
-      drawText(ctx, correct ? '猜对了！' : '没猜中，正确答案是', VW / 2, 566, {
-        size: 27,
-        weight: FONT.semibold,
-        color: correct ? PALETTE.malachite : PALETTE.cinnabar,
-      });
-      drawText(ctx, q.name, VW / 2, 608, { size: 40, weight: FONT.bold, color: PALETTE.ink, maxWidth: VW - 48 });
-      drawText(ctx, `${q.hex} · ${q.节气}`, VW / 2, 646, {
-        size: 25,
-        weight: FONT.semibold,
-        color: PALETTE.inkSoft,
-        maxWidth: VW - 64,
-      });
-      fillRoundRect(ctx, NEXT_BTN.x, NEXT_BTN.y, NEXT_BTN.w, NEXT_BTN.h, NEXT_BTN.h / 2, PALETTE.indigo);
-      drawText(ctx, '换一题 →', VW / 2, NEXT_BTN.y + NEXT_BTN.h / 2 + 2, {
-        size: 32,
-        weight: FONT.bold,
-        color: PALETTE.paperText,
-      });
-      ctx.restore();
       ctx.restore();
     },
   };

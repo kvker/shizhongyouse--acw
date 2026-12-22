@@ -14,7 +14,6 @@ import {
   detailChoose,
   detailNext,
   ensureRound,
-  feed,
   getProgress,
   getRound,
   newRound,

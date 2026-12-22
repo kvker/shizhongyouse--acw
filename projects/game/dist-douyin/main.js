@@ -1,5 +1,5 @@
 import { createScene } from "./scenes/feed.js";
-import { M as FONT_FAMILY, P as setFontFamily } from "./chunks/session-BK0eCBKn.js";
+import { F as setFontFamily, M as FONT_FAMILY } from "./chunks/session-C12YgNuj.js";
 // douyin/pointer-coordinates.js
 function pointerToCanvasUV(event, canvas) {
 	const rect = canvas.getBoundingClientRect();

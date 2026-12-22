@@ -1,7 +1,8 @@
 /**
  * 抖音小站两个场景（Feed / 详情页）共用的题库、进度与状态。
  * ES 模块只执行一次：Feed 与详情页拿到同一份进度；切页保留进度。
- * 所有随机都来自固定种子 FIXED_SEED（`shizhongyouse-v1`），每局题目与选项顺序可复现。
+ * 每次进入（模块加载）生成一个新的会话种子：Feed 首题、换一题、每局题目与选项顺序都随机且不可预测；
+ * 同一局内题目不重复（shuffle 后取前 5 题）。不设固定种子/测试分支——无头自检用例只断言流程与画面变化，不依赖具体题目。
  */
 
 import poolJson from '../../../src/data/v1.questions.json';
@@ -28,8 +29,22 @@ import {
   type SafeStore,
 } from '../../../src/lib/storage';
 
-/** 固定种子：同一种子下 Feed 轮播、每局题目、选项顺序完全可复现 */
-export const FIXED_SEED = 'shizhongyouse-v1';
+/** 会话随机种子：优先 crypto.getRandomValues，退化为时间 + Math.random；仅本次加载有效 */
+function newSessionSeed(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(2);
+      crypto.getRandomValues(buf);
+      return `${buf[0].toString(36)}${buf[1].toString(36)}`;
+    }
+  } catch {
+    // 继续退化
+  }
+  return `${Date.now().toString(36)}-${Math.floor(Math.random() * 0x1_0000_0000).toString(36)}`;
+}
+
+const SESSION_SEED = newSessionSeed();
+let rngSeq = 0;
 
 export const pool = poolJson as Question[];
 export const bank = bankJson as ColorLite[];
@@ -43,49 +58,82 @@ export function getProgress(): Progress {
   return progressState;
 }
 
-function rngFrom(key: string): Rng {
-  return mulberry32(hashSeed(`${FIXED_SEED}:${key}`));
+/** 每次调用都给一个独立的随机流（计数器保证 feed 轮播 / 各局 / 选项之间不相关） */
+function nextRng(tag: string): Rng {
+  return mulberry32(hashSeed(`${SESSION_SEED}:${tag}:${rngSeq++}`));
 }
 
-// ---------------- Feed 预览（固定轮播，单击即时反馈，不接完整局） ----------------
+// ---------------- Feed 场景（一排静态色卡 + 单击换整屏底色，不接完整局） ----------------
 
-export interface FeedView {
-  /** 在题库中的固定下标（从 0 开始，点「换一题」+1） */
-  index: number;
-  view: QuestionView;
-  revealed: boolean;
-  chosen: number | null;
-  /** 揭晓动画进度 0..1（由场景 update 推进） */
-  reveal: number;
+export interface FeedSwatch {
+  id: string;
+  name: string;
+  hex: string;
+  rgb: number[];
+  poem: string;
+  author: string;
+  poemSource: string;
 }
 
-function makeFeedView(index: number): FeedView {
-  const i = ((index % pool.length) + pool.length) % pool.length;
-  return {
-    index: i,
-    view: buildQuestionView(pool[i], byName, rngFrom(`feed:${i}`)),
-    revealed: false,
-    chosen: null,
-    reveal: 0,
-  };
+export interface FeedState {
+  /** 一排静态色卡（每次进入随机挑 5 个，彼此色差足够大；不滚动） */
+  palette: FeedSwatch[];
+  /** 当前选中的色卡下标；null = 默认宣纸底 */
+  selected: number | null;
 }
 
-/** Feed 当前展示的题（模块级状态：从详情页返回 Feed 时保持原来的题与揭晓状态） */
-export const feed: FeedView = makeFeedView(0);
+export const FEED_SWATCH_COUNT = 5;
 
-/** Feed 点色块：立即揭晓（返回 true 表示这次点击产生了新反馈） */
-export function feedChoose(i: number): boolean {
-  if (feed.revealed) return false;
-  if (i < 0 || i >= feed.view.options.length) return false;
-  feed.revealed = true;
-  feed.chosen = i;
-  feed.reveal = 0;
+type BankRow = FeedSwatch;
+
+/** 色卡候选：饱和度/明度适中的传统色（太浅的月白之类和宣纸底/mark 不清，留给详情猜色） */
+function isSwatchCandidate(c: BankRow): boolean {
+  const [r, g, b] = c.rgb.map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  return s >= 0.24 && l >= 0.22 && l <= 0.78;
+}
+
+function rgbDist(a: BankRow, b: BankRow): number {
+  const dr = a.rgb[0] - b.rgb[0];
+  const dg = a.rgb[1] - b.rgb[1];
+  const db = a.rgb[2] - b.rgb[2];
+  return Math.sqrt(dr * dr + dg * dg + db * db);
+}
+
+/** 随机挑一排色卡：贪心保证两两色差（RGB 欧氏距离 ≥ 阈值），挑不满再逐级放宽 */
+function pickFeedPalette(): FeedSwatch[] {
+  const rng = nextRng('feed-palette');
+  const rows = // 384 色全量（含诗句/作者/出处；只用公版字段，不含书籍释义）
+    bankJson as unknown as BankRow[];
+  const candidates = shuffle(
+    rows.filter((c) => c.poem && c.author && c.poemSource && isSwatchCandidate(c)),
+    rng,
+  );
+  const picked: FeedSwatch[] = [];
+  for (const threshold of [120, 90, 60, 0]) {
+    for (const c of candidates) {
+      if (picked.length >= FEED_SWATCH_COUNT) break;
+      if (picked.includes(c)) continue;
+      if (threshold === 0 || picked.every((p) => rgbDist(p, c) >= threshold)) picked.push(c);
+    }
+    if (picked.length >= FEED_SWATCH_COUNT) break;
+  }
+  return picked.slice(0, FEED_SWATCH_COUNT);
+}
+
+/** Feed 状态（模块级：从详情返回 Feed 时保留已选颜色与色卡；每次进入重新随机一组） */
+export const feedState: FeedState = { palette: pickFeedPalette(), selected: null };
+
+/** Feed 单击某个色卡：切换整屏底色（返回 true 表示这次点击产生了新反馈） */
+export function feedSelect(i: number): boolean {
+  if (i < 0 || i >= feedState.palette.length) return false;
+  if (feedState.selected === i) return false;
+  feedState.selected = i;
   return true;
-}
-
-/** Feed 换一题：按题库固定顺序轮播 */
-export function feedNext(): void {
-  Object.assign(feed, makeFeedView(feed.index + 1));
 }
 
 // ---------------- 详情页完整一局（5 题） ----------------
@@ -107,8 +155,6 @@ export interface RoundState {
   screen: DetailScreen;
   roundSeq: number;
   newBest: boolean;
-  /** 首题是否接着 Feed 当前的诗开（Feed→详情 接续） */
-  fromFeed: boolean;
 }
 
 let roundState: RoundState | null = null;
@@ -118,26 +164,17 @@ export function getRound(): RoundState | null {
   return roundState;
 }
 
-function buildRoundQuestions(seq: number, first?: Question): QuestionView[] {
-  const rng = rngFrom(`round:${seq}`);
-  let picks: Question[];
-  if (first) {
-    const rest = shuffle(
-      pool.filter((q) => q.id !== first.id),
-      rng,
-    );
-    picks = [first, ...rest.slice(0, ROUND_SIZE - 1)];
-  } else {
-    picks = shuffle(pool, rng).slice(0, ROUND_SIZE);
-  }
+function buildRoundQuestions(): QuestionView[] {
+  const rng = nextRng('round');
+  const picks = shuffle(pool, rng).slice(0, ROUND_SIZE); // 同一局不重复
   return picks.map((q) => buildQuestionView(q, byName, rng));
 }
 
-/** 开一局新题（seq 递增：同一种子下第 1 局、第 2 局……都固定可复现） */
-export function newRound(first?: Question): RoundState {
+/** 开一局新题：每次都从当前会话随机流里重新抽 5 题（「再来一局」「开始猜色」都换题） */
+export function newRound(): RoundState {
   const seq = seqCounter++;
   roundState = {
-    questions: buildRoundQuestions(seq, first),
+    questions: buildRoundQuestions(),
     index: 0,
     answers: [],
     revealed: false,
@@ -146,27 +183,26 @@ export function newRound(first?: Question): RoundState {
     screen: 'play',
     roundSeq: seq,
     newBest: false,
-    fromFeed: Boolean(first),
   };
   return roundState;
 }
 
 /**
  * 详情页挂载时调用：
- * - 没有进行中的局：从 Feed 当前的诗开一局（Feed→详情接续）；详情冷启动则先到封面页（showCover=true）；
- * - 已有一局正在进行：保留进度；
- * - 上一局已结算：用 Feed 当前的诗开新一局。
+ * - 没有进行中的局：随机开一局（详情冷启动则先到封面页，showCover=true；从 Feed 进入直接进第 1 题）；
+ * - 已有一局正在进行（且未结算）：保留进度；
+ * - 上一局已结算：随机开新一局。
  */
 export function ensureRound(showCover: boolean): RoundState {
   if (roundState && roundState.screen === 'play') return roundState;
-  const next = newRound(feed.view.question);
+  const next = newRound();
   if (showCover) next.screen = 'cover';
   return next;
 }
 
-/** 封面页「开始猜色」：开一局新题并进入第 1 题 */
+/** 封面页「开始猜色」：随机开一局新题并进入第 1 题（不强绑定 Feed 当前诗，避免反复同一题开头） */
 export function startFromCover(): RoundState {
-  return newRound(feed.view.question);
+  return newRound();
 }
 
 /** 详情页点色块 */
