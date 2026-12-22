@@ -42,7 +42,7 @@ interface RoundState {
   chosen: number | null;
 }
 
-interface View {
+export interface View {
   cssW: number;
   cssH: number;
   dpr: number;
@@ -51,6 +51,30 @@ interface View {
   scale: number;
   offX: number;
   offY: number;
+}
+
+/** 「下一题 →」按钮底边距画布底部至少留这么多 CSS 像素（真机上恒 ≥16px）。 */
+export const NEXT_BTN_BOTTOM_CSS = 16;
+/** 设计坐标下的最小底部留白：不压住底部四角饰线（距底 26）并再多留一点。 */
+export const NEXT_BTN_BOTTOM_MIN = 40;
+
+export function computeView(cssW: number, cssH: number, dpr = 1): View {
+  const w = Math.max(1, cssW);
+  const h = Math.max(1, cssH);
+  const desiredW = (DESIGN.height * w) / h;
+  const W = clamp(desiredW, DESIGN.minWidth, DESIGN.maxWidth);
+  const scale = Math.min(w / W, h / DESIGN.height);
+  const offX = (w - W * scale) / 2;
+  const offY = (h - DESIGN.height * scale) / 2;
+  return { cssW: w, cssH: h, dpr, W, H: DESIGN.height, scale, offX, offY };
+}
+
+/** 「下一题 →」按钮矩形：底边到画布底部至少 16 CSS px（按当前缩放换算成设计坐标）。 */
+export function nextButtonRect(view: Pick<View, 'W' | 'H' | 'scale'>): { x: number; y: number; w: number; h: number } {
+  const w = 340;
+  const h = 86;
+  const gap = Math.max(NEXT_BTN_BOTTOM_CSS / view.scale, NEXT_BTN_BOTTOM_MIN);
+  return { x: view.W / 2 - w / 2, y: view.H - gap - h, w, h };
 }
 
 export interface GameAppOptions {
@@ -171,12 +195,7 @@ export class GameApp {
     const dpr = clamp(window.devicePixelRatio || 1, 1, 2.5);
     this.canvas.width = Math.round(cssW * dpr);
     this.canvas.height = Math.round(cssH * dpr);
-    const desiredW = (DESIGN.height * cssW) / cssH;
-    const W = clamp(desiredW, DESIGN.minWidth, DESIGN.maxWidth);
-    const scale = Math.min(cssW / W, cssH / DESIGN.height);
-    const offX = (cssW - W * scale) / 2;
-    const offY = (cssH - DESIGN.height * scale) / 2;
-    this.view = { cssW, cssH, dpr, W, H: DESIGN.height, scale, offX, offY };
+    this.view = computeView(cssW, cssH, dpr);
   }
 
   private tapAt(p: { x: number; y: number } | null): void {
@@ -637,15 +656,12 @@ export class GameApp {
         drawText(ctx, line, cx, 1324 + i * 38, { size: 26, color: PALETTE.inkSoft });
       });
 
-      // 下一题按钮
-      const btnW = 340;
-      const btnH = 86;
-      const btnX = cx - btnW / 2;
-      const btnY = 1446;
-      fillRoundRect(ctx, btnX, btnY, btnW, btnH, 43, PALETTE.indigo);
+      // 下一题按钮（底边距画布底部 ≥16 CSS px，见 nextButtonRect）
+      const btn = nextButtonRect(this.view);
+      fillRoundRect(ctx, btn.x, btn.y, btn.w, btn.h, btn.h / 2, PALETTE.indigo);
       const label = r.index < r.questions.length - 1 ? '下一题 →' : '查看结算 →';
-      drawText(ctx, label, cx, btnY + btnH / 2 + 2, { size: 36, weight: 700, color: PALETTE.paperText });
-      this.hits.push({ id: 'next', x: btnX, y: btnY, w: btnW, h: btnH });
+      drawText(ctx, label, cx, btn.y + btn.h / 2 + 2, { size: 36, weight: 700, color: PALETTE.paperText });
+      this.hits.push({ id: 'next', ...btn });
       ctx.restore();
     }
 
