@@ -3,6 +3,16 @@
 > 归属：M4 / Raft #shizhongyouse:#3。依据：`~/.agents/skills/douyin-interact-bridge-skill`（SKILL.md、references/container.md、checklist.md、preview-selftest.md、resources.md），CLI `douyin-interact-bridge-cli` 1.2.0（SDK 3.0.0）。
 > 验收结论以**当前待上传产物的完整无头自检报告**为准，不以手动试玩代替。
 
+## 验收记录（2026-12-22 二次验收：诗句排版修复后，当前有效版本）
+
+> 修复：Raft #shizhongyouse:#5（commit `410362f`，保留原诗标点 + 各行左对齐，H5 与抖音版同步）。以下为**当前上传/投稿应使用的版本**；上一节记录保留作历史。
+
+- 产物：`projects/game/dist-douyin/`（commit `410362f`）→ ZIP `projects/game/release/shizhongyouse-douyin-v1.zip`（1,322,975 B，14 条目，sha256 `eef4249fad0acdc3b312bcf1552b776da2795af8b6f2404bf3d96cc50ee63e53`）。
+- `check dist-douyin --json`：`ok: true`、errors 0；warnings 5（均 SDK 层）。`check <zip> --json`：`ok: true`、errors 0；warnings 6（5 条 SDK `api.*` + `perf.three-lifecycle-pause-no-resume` 指向 SDK 文件，误报）。`check-canvas2d.py <zip>`：`ok: true`、errors 0。
+- 完整无头自检（`verify-canvas2d-report.py capture`，对当前 ZIP）：`actions-1..4`（3 + 12 + 12 + 12 步）DPR 1/2 全 passed；`detail-cold` passed；各报告 `startup`/`round_trip` passed、`report.errors: []`、`screen_painted: true`、`first_playable_frame_ms` 64–86、`scene_7001_mode: explicit / count 1`。取证目录：`~/Downloads/shizhongyouse-douyin-evidence-v2/`（`capture.json` checks 全部 0，`reused: {}` 全新运行）。
+- 视觉核对：详情第 1 题诗句两行左对齐且保留句号（「桃之夭夭，灼灼其华。/之子于归，宜其室家。」），封面页无溢出；截图 `projects/game/store/douyin/screenshots/01..07` 已用 v2 证据（DPR2）重生成。
+- 上传播放：见 `submission-materials-checklist.md` §5.1。
+
 ## 验收记录（2026-12-22，最终产物）
 
 - 产物：`projects/game/dist-douyin/`（commit `61e04c8`）→ 打包 `projects/game/release/shizhongyouse-douyin-v1.zip`（1,322,559 B，14 条目，sha256 `2b8a5e5e1b464d6452cd0baae088f470aee8ae0131acc058165cab932f5b4589`）。
