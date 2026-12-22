@@ -63,10 +63,12 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 | 12-28~29 | 智深在发布页确认投稿（赶 12-30 首期扶持） | 发布跟进 `status` |
 | 投稿后 | 记 `publish_status_text`；审核结果在创作者中心「内容管理」看 | 发布 |
 
-## 5.1 草稿作品信息（2026-12-22 20:05 更新：Feed 色卡换色 + 随机化 v0.0.4 已覆盖上传，**未投稿**）
+## 5.1 作品投稿信息（2026-12-22 20:22 更新：**已投稿**，v0.0.4）
 
 - 作品直达链接：https://creator.douyin.com/doubridge/?task_id=7722071344598502185
-- 作品：app_id `tt405636ebdf7d8d8421`；**version 0.0.4**；`task.stage_text` = 处理成功；`publish_status_text` = **未投稿**
+- 作品：app_id `tt405636ebdf7d8d8421`；**version 0.0.4**；`task.stage_text` = 处理成功；`publish_status_text` = **已投稿**（`publish_status: 2`）；`published_at` = **2026-12-22T12:22:37Z（北京时间 2026-12-22 20:22:37）**
+- 投稿路径：CLI `publish dist-douyin --task 7722071344598502185 --version 0.0.4 --json`（exit 7，opened）→ 智深在发布页本人核对标题/封面、勾选协议并点「发布到抖音」→ CLI `status` 核对 `publish_status_text: 已投稿`（`list --json` 中 `published: true`）。未代填/未代点确认。
+- 审核跟进：审核结果在创作者中心「内容管理」查看（CLI 无审核状态接口）；首期扶持问卷是否还开着待智深确认。
 - 标题（已写入）：看一句古诗，猜一种中国传统色；封面（已写入）：`~/Downloads/shizhongyouse-douyin-cover-1080x1920.png`（`cover_uri` `tos-cn-i-bgurc648h6/568687f5e69645b7be7b68649fdf9994.png`）
 - 本次（v0.0.4，Feed 色卡换色 + 会话随机化 `124d719`）上传包 sha256 `7841e0ecbf6cfe4396e4e53a49e326293019cd12c54c343e14ae2145469c6da0`（1,323,237 B），与验收 ZIP `5c9330e2…5195` 仅 `dy-build-meta.json` 时间戳、`project.config.json` appid/键序不同；代码 sha256 `d52270703b34cb73f1ed4e7bfeafdd02a817539980e769ef198a1f2e59f3d14a` 与验收 ZIP check 一致。
 - 真机预览二维码（v0.0.4）：`~/Downloads/shizhongyouse-douyin-draft/preview-qr-7722071344598502185-v0.0.4.png`，有效期至 **2026-12-23 20:05（北京时间）**；旧码 v0.0.2/v0.0.3 作废。
@@ -88,7 +90,7 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 | check errors 0 | ✅ dist 与 ZIP 均 errors 0 | 12-22 | warnings 5/6 条均在 SDK 层（已记录） |
 | 完整无头自检 | ✅ v0.0.4 重跑：4 份 actions（DPR1/2 合计 6+24+24+24 步全过）+ detail 冷启动，first_playable 47–61ms；随机性 4 次首屏各异 | 12-22 | `~/Downloads/shizhongyouse-douyin-evidence-v4/capture.json`（v1–v3 均为旧版） |
 | 终包 ZIP + SHA-256 | ✅ v0.0.4 `shizhongyouse-douyin-v1.zip` 5c9330e2…5195 | 12-22 | 1,323,206 B，14 条目（旧版 2b8a5e5e…、eef4249f…、4291da16… 作废） |
-| 首期扶持问卷是否有效 | ⏳ 待确认 | — | — |
+| 首期扶持问卷是否有效 | ⏳ 待智深确认 | — | 智深自己决定是否填写 |
 | upload（草稿） | ✅ v0.0.4 已覆盖上传（version 0.0.4），处理成功，**未投稿** | 12-22 | task_id `7722071344598502185`；见 §5.1；误建草稿 task `7722064890990955298` 不使用 |
-| @zweizhao 确认投稿 | ⏳ | — | — |
-| 投稿 / publish_status_text | ⏳ | — | — |
+| @zweizhao 确认投稿 | ✅ 已确认并本人在发布页点确认 | 12-22 20:22 | 智深「小站发好了」；发布页由他本人操作 |
+| 投稿 / publish_status_text | ✅ **已投稿**（version 0.0.4，published_at 2026-12-22T12:22:37Z / 20:22:37 CST） | 12-22 20:22 | CLI `status`：publish_status 2 / 已投稿；`list --json` published:true；审核结果看创作者中心「内容管理」 |
