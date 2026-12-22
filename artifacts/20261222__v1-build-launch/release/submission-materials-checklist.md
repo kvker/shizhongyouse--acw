@@ -63,6 +63,15 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 | 12-28~29 | 智深在发布页确认投稿（赶 12-30 首期扶持） | 发布跟进 `status` |
 | 投稿后 | 记 `publish_status_text`；审核结果在创作者中心「内容管理」看 | 发布 |
 
+## 5.1 草稿作品信息（2026-12-22 上传后）
+
+- 作品直达链接：https://creator.douyin.com/doubridge/?task_id=7722071344598502185
+- 状态：`task.stage_text` = 处理成功；`publish_status_text` = **未投稿**（投稿前别人看不到；作品管理列表只展示已发布作品）
+- 标题（已写入）：看一句古诗，猜一种中国传统色
+- 封面：已写入，`~/Downloads/shizhongyouse-douyin-cover-1080x1920.png`（仓内同步 `projects/game/store/douyin/cover-1080x1920.png`）；`cover_uri` 见任务；`cover_url` 临时签名地址见 `status dist-douyin --json`
+- 简介（投稿前发布页核对）：见 §3 定稿
+- 后台操作：ego lite（ego-browser）只读查看，不替智深点确认投稿
+
 ## 6. 发布进度表（持续更新）
 
 | 项 | 状态 | 时间 | 证据/备注 |
@@ -77,6 +86,6 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 | 完整无头自检 | ✅ 4 份 actions（DPR1/2 全过）+ detail 冷启动 | 12-22 | `~/Downloads/shizhongyouse-douyin-evidence-v1/capture.json` |
 | 终包 ZIP + SHA-256 | ✅ `shizhongyouse-douyin-v1.zip` 2b8a5e5e…4589 | 12-22 | 1,322,559 B，14 条目 |
 | 首期扶持问卷是否有效 | ⏳ 待确认 | — | — |
-| upload（草稿） | ⏳ 待执行 | — | 已具备条件：完整自检通过 + 标题/封面/简介就绪；task_id：— |
+| upload（草稿） | ✅ 已上传，平台处理成功，**未投稿** | 12-22 | task_id `7722071344598502185`；app_id `tt405636ebdf7d8d8421`；version 0.0.1；标题「看一句古诗，猜一种中国传统色」已写入；cover_uri `tos-cn-i-bgurc648h6/51934b96c83a4cd0a8d46dc2248c7cb3.png`；上传包 sha256 `e32f621de0954888f713f590f059023d42fd5d83dce2b41d670dec681b287b16`（1,322,590 B，与验收 ZIP 2b8a5e5e… 仅 `dy-build-meta.json` 时间戳与 `project.config.json` appid/键序不同，代码 sha256 `71353705…acb6` 一致） |
 | @zweizhao 确认投稿 | ⏳ | — | — |
 | 投稿 / publish_status_text | ⏳ | — | — |
