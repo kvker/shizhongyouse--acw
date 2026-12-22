@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "20261222__v1-build-launch",
+  "flowLevel": "L2",
+  "status": "in_progress",
+  "outcome": null,
+  "createdAt": "2026-12-22T10:10:00Z",
+  "updatedAt": "2026-12-22T10:10:00Z",
+  "parentArtifactId": null,
+  "deliverables": [
+    { "kind": "deliverable", "path": "projects/game/", "description": "「诗中有色」竖屏 H5 游戏 v1：题库、游戏本体、结算分享卡" },
+    { "kind": "deliverable", "path": "projects/game/douyin/", "description": "抖音小站子工程与投稿包（待创建）" }
+  ]
+}
