@@ -1,0 +1,256 @@
+{
+ "steps": [
+  {
+   "id": "q1-wrong",
+   "name": "第 1 题点岱赭（左上，答错）",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.2804,
+    "y": 0.4713
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.33,
+     "y": 0.36,
+     "width": 0.34,
+     "height": 0.08,
+     "min_fraction": 0.04
+    }
+   }
+  },
+  {
+   "id": "q1-next",
+   "name": "第 1 题点「下一题 →」",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.4821,
+    "y": 0.8236
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.08,
+     "y": 0.2,
+     "width": 0.84,
+     "height": 0.45,
+     "min_fraction": 0.06
+    }
+   }
+  },
+  {
+   "id": "q2-tap",
+   "name": "第 2 题点菉竹（右上，答对）",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.6837,
+    "y": 0.4713
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.33,
+     "y": 0.36,
+     "width": 0.34,
+     "height": 0.08,
+     "min_fraction": 0.04
+    }
+   }
+  },
+  {
+   "id": "q2-next",
+   "name": "第 2 题点「下一题 →」",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.4821,
+    "y": 0.8236
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.08,
+     "y": 0.2,
+     "width": 0.84,
+     "height": 0.45,
+     "min_fraction": 0.06
+    }
+   }
+  },
+  {
+   "id": "q3-tap",
+   "name": "第 3 题点霁红（左上，答对）",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.2804,
+    "y": 0.4713
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.33,
+     "y": 0.36,
+     "width": 0.34,
+     "height": 0.08,
+     "min_fraction": 0.04
+    }
+   }
+  },
+  {
+   "id": "q3-next",
+   "name": "第 3 题点「下一题 →」",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.4821,
+    "y": 0.8236
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.08,
+     "y": 0.2,
+     "width": 0.84,
+     "height": 0.45,
+     "min_fraction": 0.06
+    }
+   }
+  },
+  {
+   "id": "q4-tap",
+   "name": "第 4 题点碧落（左下，答对）",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.2804,
+    "y": 0.5887
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.33,
+     "y": 0.36,
+     "width": 0.34,
+     "height": 0.08,
+     "min_fraction": 0.04
+    }
+   }
+  },
+  {
+   "id": "q4-next",
+   "name": "第 4 题点「下一题 →」",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.4821,
+    "y": 0.8236
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.08,
+     "y": 0.2,
+     "width": 0.84,
+     "height": 0.45,
+     "min_fraction": 0.06
+    }
+   }
+  },
+  {
+   "id": "q5-tap",
+   "name": "第 5 题点拂紫绵（右上，答对）",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.6837,
+    "y": 0.4713
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.33,
+     "y": 0.36,
+     "width": 0.34,
+     "height": 0.08,
+     "min_fraction": 0.04
+    }
+   }
+  },
+  {
+   "id": "q5-settle",
+   "name": "第 5 题点「查看结算 →」（结算 4/5）",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.4821,
+    "y": 0.8236
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.2,
+     "y": 0.165,
+     "width": 0.6,
+     "height": 0.11,
+     "min_fraction": 0.04
+    }
+   }
+  },
+  {
+   "id": "res-home",
+   "name": "结算点「回到首页」（封面出现开始猜色）",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.4821,
+    "y": 0.8695
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.12,
+     "y": 0.59,
+     "width": 0.76,
+     "height": 0.11,
+     "min_fraction": 0.04
+    }
+   }
+  },
+  {
+   "id": "cover-start",
+   "name": "封面点「开始猜色」进入新一局",
+   "scene": "detail",
+   "canvas_point": {
+    "x": 0.4821,
+    "y": 0.6465
+   },
+   "gesture": {
+    "type": "tap"
+   },
+   "expect": {
+    "region_change": {
+     "x": 0.08,
+     "y": 0.1,
+     "width": 0.84,
+     "height": 0.55,
+     "min_fraction": 0.03
+    }
+   }
+  }
+ ]
+}

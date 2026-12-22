@@ -8,10 +8,10 @@
 | # | 材料 | 要求 | 状态（2026-12-22） | 存放 / 备注 |
 | --- | --- | --- | --- | --- |
 | 1 | 作品标题 | 1–30 个字（`upload --title`）；最好带钩子、含互动点 | 最终稿已出（1 主 2 备）→ 负责人审 → 投稿前 @zweizhao 确认 | 见下方 §2 |
-| 2 | 封面图 | 竖版 PNG 或 JPG，≤10 MB；供给 9:16（建议 1080×1920）；双列/搜索会按 3:4 居中裁切，名称/关键视觉/装饰按钮要在 3:4 居中裁切内完整；另出 `-3x4-preview.png` 自查 | 待做（由首屏/色卡出图，脚本生成） | 建议 `projects/game/store/douyin/cover-1080x1920.png`（+ `.jpg` 备选、`cover-3x4-preview.png`） |
+| 2 | 封面图 | 竖版 PNG 或 JPG，≤10 MB；供给 9:16（建议 1080×1920）；双列/搜索会按 3:4 居中裁切，名称/关键视觉/装饰按钮要在 3:4 居中裁切内完整；另出 `-3x4-preview.png` 自查 | ✅ 草稿已出（待负责人/智深确认） | `projects/game/store/douyin/cover-1080x1920.png`（121 KB）+ `cover-3x4-preview.png`（3:4 居中裁切预览）+ 脚本 `make-cover.py` |
 | 3 | 简介 / 文案 | 一句话玩法 + 卖点；含来源声明 + `#抖音小站`（草案要求） | 最终稿已出 → 负责人审 → 投稿前 @zweizhao 确认 | 见下方 §3 |
-| 4 | 截图 | 首屏（读诗四色块）、揭晓页（色名色值）、结算分享卡 各 1 张竖版；来源自无头自检 `--evidence` 或真机预览 | 待产物就绪后出 | 存 `store/douyin/screenshots/` |
-| 5 | 互动内容包 ZIP | `pack dist-douyin --json`；最终 ZIP 通过完整自检 + `check <zip>` errors 0；记 SHA-256 | 待 M4 适配完成 | 建议 `projects/game/release/shizhongyouse-douyin-v1.zip` |
+| 4 | 截图 | 首屏（读诗四色块）、揭晓页（色名色值）、结算分享卡 各 1 张竖版；来源自无头自检 `--evidence` 或真机预览 | ✅ 已出 7 张（取自最终 ZIP DPR2 取证证据，裁掉模拟器外框） | `projects/game/store/douyin/screenshots/01-feed-start.png` … `07-detail-settlement-4of5.png` |
+| 5 | 互动内容包 ZIP | `pack dist-douyin --json`；最终 ZIP 通过完整自检 + `check <zip>` errors 0；记 SHA-256 | ✅ 已出并完成完整自检 | `projects/game/release/shizhongyouse-douyin-v1.zip`（1,322,559 B，sha256 `2b8a5e5e1b464d6452cd0baae088f470aee8ae0131acc058165cab932f5b4589`）；取证 `~/Downloads/shizhongyouse-douyin-evidence-v1/` |
 | 6 | 首期扶持问卷 / 活动 | 草案：12-30 首期扶持若仍有效，投稿时同步填首期扶持问卷 | 按「仍有效」准备，投稿当天请 @zweizhao 当场确认 | 12-27 前备好问卷填写项 |
 | 7 | 云端作品信息 | `upload` 返回 `task_id` / `url` / `app_id` / `version` / `cover_uri` | 待上传 | 记入 `release/release-progress.md` |
 | 8 | 版权与来源声明 | 界面与简介同一书名、同一措辞：「色值/色名来源：zhongguose 与《中国传统色：故宫里的色彩美学》整理」；题库不含书籍释义/书页 | 界面由前端实现；**发布前 grep 产物核对界面声明与简介一致** | 验收清单 E 节已列 |
@@ -70,12 +70,13 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 | CLI 授权核验 | ✅ 通过 | 12-22 | 1.2.0，access_granted，至 2027-01-21 |
 | 验收清单/投稿清单 | ✅ 初稿 | 12-22 | 本目录两份 md |
 | 标题/简介 | ✅ 负责人审核通过 | 12-22 | 投稿前智深确认 |
-| 封面/截图 | ⏳ 待出 | — | 等 M4 产物首屏 |
-| douyin 子工程适配 | ⏳ 待开始 | 12-25~26 | 前端开发 |
-| check errors 0 | ⏳ | — | — |
-| 完整无头自检 | ⏳ | — | 双 DPR + 详情冷启动 |
-| 终包 ZIP + SHA-256 | ⏳ | — | — |
+| 封面草稿 | ✅ 已出（待确认） | 12-22 | `store/douyin/cover-1080x1920.png` + 3:4 预览 |
+| 界面截图 | ✅ 7 张 | 12-22 | `store/douyin/screenshots/` |
+| douyin 子工程适配 | ✅ 完成 | 12-22 | main `61e04c8` |
+| check errors 0 | ✅ dist 与 ZIP 均 errors 0 | 12-22 | warnings 5/6 条均在 SDK 层（已记录） |
+| 完整无头自检 | ✅ 4 份 actions（DPR1/2 全过）+ detail 冷启动 | 12-22 | `~/Downloads/shizhongyouse-douyin-evidence-v1/capture.json` |
+| 终包 ZIP + SHA-256 | ✅ `shizhongyouse-douyin-v1.zip` 2b8a5e5e…4589 | 12-22 | 1,322,559 B，14 条目 |
 | 首期扶持问卷是否有效 | ⏳ 待确认 | — | — |
-| upload（草稿） | ⏳ | — | task_id：— |
+| upload（草稿） | ⏳ 待执行 | — | 已具备条件：完整自检通过 + 标题/封面/简介就绪；task_id：— |
 | @zweizhao 确认投稿 | ⏳ | — | — |
 | 投稿 / publish_status_text | ⏳ | — | — |

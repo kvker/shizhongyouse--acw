@@ -3,6 +3,21 @@
 > 归属：M4 / Raft #shizhongyouse:#3。依据：`~/.agents/skills/douyin-interact-bridge-skill`（SKILL.md、references/container.md、checklist.md、preview-selftest.md、resources.md），CLI `douyin-interact-bridge-cli` 1.2.0（SDK 3.0.0）。
 > 验收结论以**当前待上传产物的完整无头自检报告**为准，不以手动试玩代替。
 
+## 验收记录（2026-12-22，最终产物）
+
+- 产物：`projects/game/dist-douyin/`（commit `61e04c8`）→ 打包 `projects/game/release/shizhongyouse-douyin-v1.zip`（1,322,559 B，14 条目，sha256 `2b8a5e5e1b464d6452cd0baae088f470aee8ae0131acc058165cab932f5b4589`）。
+- `douyin-interact-bridge-cli check dist-douyin --json`：`ok: true`、**errors 0**；warnings 5 条（`api.escape`×3、`api.ignored`、`api.runtime-filtered`，均在 SDK 适配层 `dy-web-chunks/`）。
+- `check release/shizhongyouse-douyin-v1.zip --json`：`ok: true`、**errors 0**；warnings 6 条 = 上述 5 条 + `perf.three-lifecycle-pause-no-resume`（位于 SDK `dy-web-chunks/index.js`；本项目未用 Three.js，属 SDK 适配层误报）。
+- `check-canvas2d.py <zip>`：`ok: true`、errors 0；扫描 7 个源文件，Use 均为 Canvas 2D API。
+- 正式无头自检（`verify-canvas2d-report.py capture`，对最终 ZIP）：`actions-1..4` 四份用例（3 + 12 + 12 + 12 步，均 `canvas_point` + `region_change` 零裁图断言）**DPR 1 与 DPR 2 全部 passed**；`detail-cold`（`--scene detail`）passed；每份报告 `startup`/`round_trip` 均 passed、`report.errors: []`、`screen_painted: true`、`first_playable_frame_ms` 66–68、`scene_7001_mode: explicit`、`scene_7001_count: 1`、视觉门禁 `non_black_ratio: 1`、`luma_std` 42.1–54.3；报告兼容项为 SDK 层预期（`document.createElement().relList` filtered、`reportScene`/`setPreferredFramesPerSecond`/`feed.input` limited、`vibrateShort` ignored）。
+  - 用例与覆盖：`feed-actions`（Feed 单击答错揭晓→换一题→单击答对）、`detail-5of5-share`（详情接 Feed 桃夭 5 题全对→5/5 结算→生成分享卡→返回结算）、`detail-replay`（5/5→再来一局→新一局第 1 题答对）、`detail-wrong-home`（第 1 题答错→4/5 结算→回到首页→封面「开始猜色」）。
+  - 用例文件：`artifacts/20261222__v1-build-launch/release/selftest-actions/*.json`（`targets/` 保留参考裁图；实测 PNG 模板断言在 DPR 2 因抗锯齿差异不匹配，按 skill 推荐改用零裁图 `canvas_point` + 局部 `region_change`）。
+  - 取证目录（工程外）：`~/Downloads/shizhongyouse-douyin-evidence-v1/`（`capture.json`、各 `actions-*.json`、`detail-cold.json`、`static-zip.json`、`check-zip.json`、131 个截图/证据文件）。
+- ZIP 核对：无 `.woff2` / `.webp` / `.ogg` / `.wav`；无 `书籍释义` / `书页`（转义形式亦无）；`CREDIT_TEXT` = `色值/色名来源：zhongguose 与《中国传统色：故宫里的色彩美学》整理`（在 `dy-web-chunks/chunk-NYMEGWMR.js` 内为 `\uXXXX` 转义，解码后逐字一致；`dist-douyin/scenes/detail.js`、`chunks/session-*.js` 与 H5 `dist/assets/*.js` 同样含该声明）。
+- 界面截图（取自取证证据，另存 `projects/game/store/douyin/screenshots/01..07`）：Feed 首屏/揭晓、详情第 1 题揭晓、5/5 结算、分享卡、封面、4/5 结算；目检无方框、无溢出、不压宿主组件。
+- 仍未验证（真机/宿主项）：真实 `safeArea`/`avoidAreas`、平台主按钮展示时机、端内帧率与首屏耗时、安卓真机字体渲染、真机振动。
+- 未执行：`upload` / `publish`（等 @zweizhao 确认投稿后执行；每个作品只投稿一次）。
+
 ## 0. 环境与授权现状（2026-12-22 核对）
 
 - CLI：`/Users/zweizhao/.local/bin/douyin-interact-bridge-cli` 1.2.0（darwin/arm64），已登录 `https://creator.douyin.com`，`access_granted: true`，有效期至 2027-01-21（上传投稿不用重新授权；过期再按 skill 规则 8 `login` / `auth wait`）。
