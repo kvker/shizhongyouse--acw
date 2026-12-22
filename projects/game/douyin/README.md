@@ -47,12 +47,12 @@ douyin-interact-bridge-cli pack dist-douyin --json
 - **Feed 只认独立单击**：`pointerdown` 记录触点、`pointerup` 且位移 ≤22 逻辑像素、按住 ≤750ms 才算一次点按（滑动留给宿主翻页，无双击/连击/长按/拖动玩法）。
   - Feed 内容：标题「诗中有色」+ 引导「点色块 · 猜诗中那抹中国色」+ 一句诗（固定轮播，首题「桃夭」）+ 四个纯色块（不显示色名）。
   - 单击任一色块 → 立即揭晓：正确块金框 + ✓ 徽记，选错块变暗 + 矢量 ✕；下方出现「猜对了！」或「没猜中，正确答案是」+ 色名 + `#HEX · 节气`；出现「换一题 →」按钮（再点进入下一句诗，纯色块重新出现）。
-  - Feed 无弹窗/Toast/面板/自绘「进入详情」入口；进详情走宿主平台主按钮；点按区：4 个色块各 205×124 虚拟（×≥1.12 设计像素）、「换一题」220×88，均 ≥88×88 设计像素。
+  - Feed 无弹窗/Toast/面板/自绘「进入详情」入口；进详情走宿主平台主按钮；点按区：4 个色块各 206×118 虚拟（×≥1.2 设计像素）、「换一题」220×76，均 ≥88×88 设计像素。
 - **详情页**：`cover`（标题/三步玩法/开始猜色/最高分与已见色卡/来源声明）→ `play`（第 n/5 题 + 难度标签 + 进度点 + 诗句卡 + 四色块 → 揭晓：色名、`#HEX · RGB r,g,b · 节气`、提示 + 「下一题 →」/「查看结算 →」）→ `result`（猜中 x/5、新纪录徽记、称号、评语、5 行本局色卡（色块+色名+✓/✕）、已见色卡与最高分、「生成分享卡」「再来一局」「回到首页」）→ `share`（竖版分享卡预览：标题/分数/称号/评语/5 行色块+色名+HEX+对错/日期/来源声明，底部「返回结算」「再来一局」）。
   - **全部画在画布内**：分享卡不是 DOM 浮层，也没有下载链接；结算/分享/重开都在同一场景内切换，不刷新。
   - 只用点按完成整局（详情页未用拖动/滑动/长按）；无任何自由文本输入。
   - 详情冷启动（`--scene detail`）先到封面页，点「开始猜色」从第 1 题玩起；从 Feed 进详情则直接接上 Feed 当前那句诗作为第 1 题（未跳过任何题）；已有进行中的局时保留进度；回 Feed 时 Feed 保持离开前的题与揭晓状态。
-- **安全区**：`main.ts` 用 `dy.watchSafeArea(listener)`（旧 SDK 回退 `dy.getSafeArea()` + `dy.onSafeAreaChange`）取 `safeArea` / `avoidAreas`，做「safeArea 减去 avoidAreas」的最大可用矩形 `box`（设计坐标 720×1560）；无快照或 `box` 放不下时用 container.md 保守留边 `{ left: 56, top: 196, right: 576, bottom: 1170 }`。场景把虚拟画布（Feed 440×830 / 详情 440×930）等比缩放居中放进 `box`，绘制与命中用同一套变换；安全区变化时 `onLayout` 重排命中区。
+- **安全区**：`main.ts` 用 `dy.watchSafeArea(listener)`（旧 SDK 回退 `dy.getSafeArea()` + `dy.onSafeAreaChange`）取 `safeArea` / `avoidAreas`，做「safeArea 减去 avoidAreas」的最大可用矩形 `box`（设计坐标 720×1560）；无快照或 `box` 放不下时用 container.md 保守留边 `{ left: 56, top: 196, right: 576, bottom: 1170 }`。场景把虚拟画布（Feed 440×768 / 详情 440×930）等比缩放居中放进 `box`，绘制与命中用同一套变换；安全区变化时 `onLayout` 重排命中区。
 - **生命周期**：只用 `dy.onLifecycleChange(fn)` 单入口：初值/`show`/`hide`/`scene`；`hide` 时停 RAF、`cancelPress`；回前台/切页后重设上一帧时间并重启帧循环（不会连点/计时突跳）。`type==='init'` 且 `scene==='detail'` 识别为详情冷启动。
 - **首屏就绪**：同步初始化先 `const ready = dy.deferFeedReady()`；首帧 Feed 画好且 `box` 可用后 `ready()` 只调一次（`main.ts markReady`）。
 - **字体**：根工程同一份 Noto Serif SC 子集 `.ttf`（400/600/700，各约 625 KiB，SIL OFL，`fonts/OFL.txt`）；`main.ts` 用 `FontFace` 按字重注册为 `ShiZhongSerif`（失败回退 `dy.loadFont` + `setFontFamily`）。无 `.woff2`、无外链/CSS 网络字体。

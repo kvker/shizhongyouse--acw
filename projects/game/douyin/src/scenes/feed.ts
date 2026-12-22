@@ -11,23 +11,24 @@ import { applyVirtual, drawCross, fitBox, inRect, paintBackground, toVirtual, ty
 import { feed, feedChoose, feedNext } from '../shared/session';
 
 const VW = 440;
-const VH = 830;
+// 纵向压紧（原 830）：fitBox 按 min(boxW/VW, boxH/VH) 缩放，VH 变小 → 画面更大、底部留白更少
+const VH = 768;
 const TAP_SLOP = 22; // 手指移动超过这个逻辑像素就不算点按（把滑动留给宿主翻页）
 const TAP_TIME = 750; // 按住超过这个毫秒数就不算点按
 const REVEAL_SECONDS = 0.32;
 
-const CARD: Rect = { x: 8, y: 116, w: 424, h: 172 };
-const BLOCK_TOP = 312;
-const BLOCK_GAP = 14;
-const BLOCK_W = (VW - 16 - BLOCK_GAP) / 2; // 205
-const BLOCK_H = 124;
+const CARD: Rect = { x: 8, y: 100, w: 424, h: 158 };
+const BLOCK_TOP = 276;
+const BLOCK_GAP = 12;
+const BLOCK_W = (VW - 16 - BLOCK_GAP) / 2; // 206
+const BLOCK_H = 118;
 const BLOCKS: Rect[] = [
   { x: 8, y: BLOCK_TOP, w: BLOCK_W, h: BLOCK_H },
   { x: 8 + BLOCK_W + BLOCK_GAP, y: BLOCK_TOP, w: BLOCK_W, h: BLOCK_H },
   { x: 8, y: BLOCK_TOP + BLOCK_H + BLOCK_GAP, w: BLOCK_W, h: BLOCK_H },
   { x: 8 + BLOCK_W + BLOCK_GAP, y: BLOCK_TOP + BLOCK_H + BLOCK_GAP, w: BLOCK_W, h: BLOCK_H },
 ];
-const NEXT_BTN: Rect = { x: 110, y: 712, w: 220, h: 88 };
+const NEXT_BTN: Rect = { x: 110, y: 664, w: 220, h: 76 };
 
 type Hit = { kind: 'block'; index: number; rect: Rect } | { kind: 'next'; rect: Rect };
 
@@ -146,8 +147,8 @@ export function createScene(): Scene {
       applyVirtual(ctx, fit);
 
       // 标题与引导
-      drawText(ctx, '诗中有色', VW / 2, 42, { size: 44, weight: FONT.bold, color: PALETTE.ink });
-      drawText(ctx, '点色块 · 猜诗中那抹中国色', VW / 2, 92, {
+      drawText(ctx, '诗中有色', VW / 2, 32, { size: 42, weight: FONT.bold, color: PALETTE.ink });
+      drawText(ctx, '点色块 · 猜诗中那抹中国色', VW / 2, 76, {
         size: 28,
         weight: FONT.semibold,
         color: PALETTE.inkSoft,
@@ -157,16 +158,16 @@ export function createScene(): Scene {
       // 诗句卡片
       fillRoundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18, PALETTE.card);
       strokeRoundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18, PALETTE.line, 1.5);
-      const lines = wrapPoem(ctx, q.poem, 30, CARD.w - 36, FONT.semibold);
-      const lineH = 40;
-      const authorY = CARD.y + CARD.h - 24;
-      const areaTop = CARD.y + 12;
-      const areaBottom = authorY - 20;
+      const lines = wrapPoem(ctx, q.poem, 29, CARD.w - 36, FONT.semibold);
+      const lineH = 38;
+      const authorY = CARD.y + CARD.h - 22;
+      const areaTop = CARD.y + 10;
+      const areaBottom = authorY - 18;
       const blockH = lines.length * lineH;
       const firstY = areaTop + (areaBottom - areaTop - blockH) / 2 + lineH / 2 - 2;
-      drawPoemLines(ctx, lines, VW / 2, firstY, lineH, { size: 30, weight: FONT.semibold, color: PALETTE.ink });
+      drawPoemLines(ctx, lines, VW / 2, firstY, lineH, { size: 29, weight: FONT.semibold, color: PALETTE.ink });
       drawText(ctx, `—— ${q.author}《${q.poemSource}》`, CARD.x + CARD.w - 16, authorY, {
-        size: 28,
+        size: 26,
         color: PALETTE.inkSoft,
         align: 'right',
         maxWidth: CARD.w - 32,
@@ -208,13 +209,13 @@ export function createScene(): Scene {
 
       // 下方：未揭晓提示 / 揭晓答案 + 换一题
       if (!feed.revealed) {
-        drawText(ctx, '单击色块，揭晓这首诗里的中国色', VW / 2, 630, {
-          size: 28,
+        drawText(ctx, '单击色块，揭晓这首诗里的中国色', VW / 2, 618, {
+          size: 27,
           weight: FONT.semibold,
           color: PALETTE.inkSoft,
-          maxWidth: VW - 24,
+          maxWidth: VW - 48,
         });
-        drawText(ctx, '四个色块只显示颜色', VW / 2, 670, { size: 28, color: PALETTE.inkFaint });
+        drawText(ctx, '四个色块只显示颜色', VW / 2, 658, { size: 26, color: PALETTE.inkFaint });
         ctx.restore();
         return;
       }
@@ -222,16 +223,21 @@ export function createScene(): Scene {
       const correct = feed.chosen === qv.correctIndex;
       ctx.save();
       ctx.globalAlpha *= t;
-      drawText(ctx, correct ? '猜对了！' : '没猜中，正确答案是', VW / 2, 604, {
-        size: 28,
+      drawText(ctx, correct ? '猜对了！' : '没猜中，正确答案是', VW / 2, 566, {
+        size: 27,
         weight: FONT.semibold,
         color: correct ? PALETTE.malachite : PALETTE.cinnabar,
       });
-      drawText(ctx, q.name, VW / 2, 650, { size: 42, weight: FONT.bold, color: PALETTE.ink, maxWidth: VW - 20 });
-      drawText(ctx, `${q.hex} · ${q.节气}`, VW / 2, 690, { size: 28, weight: FONT.semibold, color: PALETTE.inkSoft });
-      fillRoundRect(ctx, NEXT_BTN.x, NEXT_BTN.y, NEXT_BTN.w, NEXT_BTN.h, 44, PALETTE.indigo);
+      drawText(ctx, q.name, VW / 2, 608, { size: 40, weight: FONT.bold, color: PALETTE.ink, maxWidth: VW - 48 });
+      drawText(ctx, `${q.hex} · ${q.节气}`, VW / 2, 646, {
+        size: 25,
+        weight: FONT.semibold,
+        color: PALETTE.inkSoft,
+        maxWidth: VW - 64,
+      });
+      fillRoundRect(ctx, NEXT_BTN.x, NEXT_BTN.y, NEXT_BTN.w, NEXT_BTN.h, NEXT_BTN.h / 2, PALETTE.indigo);
       drawText(ctx, '换一题 →', VW / 2, NEXT_BTN.y + NEXT_BTN.h / 2 + 2, {
-        size: 36,
+        size: 32,
         weight: FONT.bold,
         color: PALETTE.paperText,
       });

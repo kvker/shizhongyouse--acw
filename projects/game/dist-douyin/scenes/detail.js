@@ -330,28 +330,28 @@ function drawPlay(ctx) {
 	}
 	ctx.save();
 	ctx.globalAlpha *= t;
-	drawText(ctx, q.name, VW / 2, 608, {
-		size: 40,
+	drawText(ctx, q.name, VW / 2, 606, {
+		size: 38,
 		weight: FONT.bold,
 		color: PALETTE.ink,
-		maxWidth: 420
+		maxWidth: 384
 	});
-	drawText(ctx, `${q.hex} · RGB ${q.rgb.join(", ")} · ${q.节气}`, VW / 2, 646, {
-		size: 28,
+	drawText(ctx, `${q.hex} · RGB ${q.rgb.join(", ")} · ${q.节气}`, VW / 2, 644, {
+		size: 24,
 		weight: FONT.semibold,
 		color: PALETTE.inkSoft,
-		maxWidth: 420
+		maxWidth: 384
 	});
-	wrapText(ctx, `提示：${q.clue}`, 28, 416, FONT.regular).slice(0, 2).forEach((line, i) => {
-		drawText(ctx, line, VW / 2, 678 + i * 34, {
-			size: 28,
+	wrapText(ctx, `提示：${q.clue}`, 26, 384, FONT.regular).slice(0, 2).forEach((line, i) => {
+		drawText(ctx, line, VW / 2, 676 + i * 32, {
+			size: 26,
 			color: PALETTE.inkSoft
 		});
 	});
 	fillRoundRect(ctx, PLAY_NEXT.x, PLAY_NEXT.y, PLAY_NEXT.w, PLAY_NEXT.h, 44, PALETTE.indigo);
 	const label = r.index < r.questions.length - 1 ? "下一题 →" : "查看结算 →";
 	drawText(ctx, label, VW / 2, PLAY_NEXT.y + PLAY_NEXT.h / 2 + 2, {
-		size: 36,
+		size: 32,
 		weight: FONT.bold,
 		color: PALETTE.paperText
 	});
@@ -365,86 +365,88 @@ function drawResult(ctx) {
 	const score = roundScore();
 	const rank = roundRank();
 	const progress = getProgress();
-	drawText(ctx, "本局结果", cx, 26, {
-		size: 28,
+	drawText(ctx, "本局结果", cx, 24, {
+		size: 24,
 		weight: FONT.semibold,
 		color: PALETTE.inkSoft
 	});
-	drawText(ctx, `猜中 ${score} / ${total}`, cx, 78, {
-		size: 56,
+	drawText(ctx, `猜中 ${score} / ${total}`, cx, 70, {
+		size: 42,
 		weight: FONT.bold,
 		color: PALETTE.ink
 	});
 	if (r.newBest) {
-		fillRoundRect(ctx, 165, 110, 110, 36, 18, PALETTE.cinnabar);
-		drawText(ctx, "新纪录！", cx, 129, {
-			size: 28,
+		fillRoundRect(ctx, 170, 100, 100, 32, 16, PALETTE.cinnabar);
+		drawText(ctx, "新纪录！", cx, 117, {
+			size: 22,
 			weight: FONT.bold,
 			color: PALETTE.paperText
 		});
 	}
-	drawText(ctx, rank.title, cx, 190, {
-		size: 40,
+	drawText(ctx, rank.title, cx, 170, {
+		size: 32,
 		weight: FONT.bold,
 		color: PALETTE.cinnabar
 	});
-	wrapClauses(ctx, rank.comment, 28, 400).slice(0, 2).forEach((line, i) => {
-		drawText(ctx, line, cx, 224 + i * 32, {
-			size: 28,
+	wrapClauses(ctx, rank.comment, 24, 392).slice(0, 2).forEach((line, i) => {
+		drawText(ctx, line, cx, 204 + i * 28, {
+			size: 24,
 			color: PALETTE.inkSoft
 		});
 	});
-	drawText(ctx, "本局色卡", 8, 294, {
-		size: 28,
+	const rowX = 24;
+	const rowW = 392;
+	drawText(ctx, "本局色卡", rowX, 264, {
+		size: 24,
 		weight: FONT.semibold,
 		color: PALETTE.inkSoft,
 		align: "left"
 	});
 	r.questions.forEach((qv, i) => {
-		const y = 310 + i * 48;
+		const y = 280 + i * 46;
 		const correct = r.answers[i]?.correct ?? false;
-		fillRoundRect(ctx, 8, y, 424, 44, 12, "rgba(252, 247, 236, 0.86)");
-		strokeRoundRect(ctx, 8, y, 424, 44, 12, PALETTE.line, 1);
-		fillRoundRect(ctx, 14, y + 6, 32, 32, 8, qv.question.hex);
-		strokeRoundRect(ctx, 14, y + 6, 32, 32, 8, "rgba(43, 33, 24, 0.16)", 1);
-		drawText(ctx, qv.question.name, 58, y + 23, {
-			size: 28,
+		fillRoundRect(ctx, rowX, y, rowW, 42, 12, "rgba(252, 247, 236, 0.86)");
+		strokeRoundRect(ctx, rowX, y, rowW, 42, 12, PALETTE.line, 1);
+		fillRoundRect(ctx, 30, y + 6, 30, 30, 8, qv.question.hex);
+		strokeRoundRect(ctx, 30, y + 6, 30, 30, 8, "rgba(43, 33, 24, 0.16)", 1);
+		drawText(ctx, qv.question.name, 70, y + 22, {
+			size: 24,
 			weight: FONT.semibold,
 			color: PALETTE.ink,
 			align: "left",
-			maxWidth: 290
+			maxWidth: 302
 		});
 		ctx.beginPath();
-		ctx.arc(412, y + 22, 12, 0, Math.PI * 2);
+		ctx.arc(392, y + 21, 11, 0, Math.PI * 2);
 		ctx.fillStyle = correct ? PALETTE.malachite : PALETTE.cinnabar;
 		ctx.fill();
-		if (correct) drawText(ctx, "✓", 412, y + 23, {
-			size: 18,
+		if (correct) drawText(ctx, "✓", 392, y + 22, {
+			size: 16,
 			weight: FONT.bold,
 			color: PALETTE.paperText
 		});
-		else drawCross(ctx, 412, y + 22.5, 12, PALETTE.paperText, 3);
+		else drawCross(ctx, 392, y + 21.5, 11, PALETTE.paperText, 3);
 	});
-	drawText(ctx, `已见色卡 ${progress.seen.length}/${pool.length} · 最高分 ${progress.bestScore}/${progress.bestTotal || total}`, cx, 572, {
-		size: 28,
+	drawText(ctx, `已见色卡 ${progress.seen.length}/${pool.length} · 最高分 ${progress.bestScore}/${progress.bestTotal || total}`, cx, 534, {
+		size: 22,
 		weight: FONT.semibold,
 		color: PALETTE.inkSoft,
-		maxWidth: 424
+		maxWidth: 384
 	});
 	fillRoundRect(ctx, RESULT_SHARE.x, RESULT_SHARE.y, RESULT_SHARE.w, RESULT_SHARE.h, 44, PALETTE.cinnabar);
 	drawText(ctx, "生成分享卡", cx, RESULT_SHARE.y + 46, {
-		size: 36,
+		size: 30,
 		weight: FONT.bold,
 		color: PALETTE.paperText
 	});
 	strokeRoundRect(ctx, RESULT_AGAIN.x, RESULT_AGAIN.y, RESULT_AGAIN.w, RESULT_AGAIN.h, 44, PALETTE.indigo, 3);
 	drawText(ctx, "再来一局", cx, RESULT_AGAIN.y + 46, {
-		size: 36,
+		size: 30,
 		weight: FONT.bold,
 		color: PALETTE.indigo
 	});
 	drawText(ctx, "回到首页", cx, RESULT_HOME.y + 44, {
-		size: 30,
+		size: 26,
 		weight: FONT.semibold,
 		color: PALETTE.inkSoft
 	});
@@ -527,13 +529,13 @@ function drawShare(ctx) {
 	});
 	strokeRoundRect(ctx, SHARE_BACK.x, SHARE_BACK.y, SHARE_BACK.w, SHARE_BACK.h, 44, PALETTE.indigo, 3);
 	drawText(ctx, "返回结算", SHARE_BACK.x + SHARE_BACK.w / 2, SHARE_BACK.y + 46, {
-		size: 34,
+		size: 30,
 		weight: FONT.bold,
 		color: PALETTE.indigo
 	});
 	fillRoundRect(ctx, SHARE_AGAIN.x, SHARE_AGAIN.y, SHARE_AGAIN.w, SHARE_AGAIN.h, 44, PALETTE.cinnabar);
 	drawText(ctx, "再来一局", SHARE_AGAIN.x + SHARE_AGAIN.w / 2, SHARE_AGAIN.y + 46, {
-		size: 34,
+		size: 30,
 		weight: FONT.bold,
 		color: PALETTE.paperText
 	});
