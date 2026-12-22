@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-22T12:26:00Z",
+  "conclusion": "PASS",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "description": "首次打开 3 秒内知道怎么玩。",
+      "status": "PASS",
+      "method": "线上站手机视口（390×844）目检首页与抖音小站 Feed/详情截图，核对首屏是否直接给出玩法指引。",
+      "evidence": [
+        "H5 https://kvker.github.io/shizhongyouse--acw/ 首页：竖排标题 + 「从四个色块里，猜出诗中写的中国传统色」 + ①②③三步说明 + 色块示例 + 「开始猜色」按钮",
+        "抖音版 Feed：副标题「点色卡 · 换一抹中国色」+ 居中引导「点一抹中国色 / 看看它的名字与诗句」+ 5 个色卡 + 平台「进入详情」",
+        "截图证据：projects/game/store/douyin/screenshots/01-feed-start.png、02-feed-color.png、06-detail-cover.png；artifacts/20261222__v1-build-launch/execution/m1-m3-frontend.md"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "description": "一局 5 题可完整走到结算并生成分享卡。",
+      "status": "PASS",
+      "method": "独立跑 Vitest 单测 + 查看无头 selftest 报告（4 份 actions，DPR1/2）+ H5 线上实测。",
+      "evidence": [
+        "projects/game `npm run test`：4 文件 28 tests 通过（后加入 draw.test 共 34）；`npm run check` build 成功",
+        "抖音版完整无头自检 ~/Downloads/shizhongyouse-douyin-evidence-v4/：detail-5of5-share（5 题→5/5 结算→生成分享卡→返回结算）、detail-replay（再来一局）、detail-wrong-home（答错→4/5→回到首页→开始猜色）DPR1/2 全 passed，detail 冷启动通过",
+        "H5 实测分享卡 720×1280 PNG 浮层可保存/截图；截图 04-detail-settlement-5of5.png、05-detail-share-card.png"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "description": "全部题目诗句、作者、出处、色名、色值可追溯；题库不含 `渊源.书籍释义` 与 `书页`（含界面与产物）。",
+      "status": "PASS",
+      "method": "负责人独立 Python 脚本对比 background/zhongguose.union.json：384 条全量字段白名单与源一致、82 道首版题 poem/author/poemSource/name/hex/rgb/节气 逐字段一致；grep 数据、dist、ZIP。",
+      "evidence": [
+        "colors.poem.json 384 条，11 字段白名单（id name hex rgb 节气 poem author poemSource difficulty clue distractors）；v1.questions.json 82 题（入门 72 / 进阶 10），全部满足去标点 ≤20 字且来源记录无数据标记",
+        "violations=[]（provenance 独立核对脚本）；数据 JSON `书籍释义`/`书页` 0 命中；H5 dist 与抖音 ZIP 均 0 命中",
+        "界面与简介同措辞来源声明「色值/色名来源：zhongguose 与《中国传统色：故宫里的色彩美学》整理」grep 命中"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "description": "四个选项无重复、无明显歧义（干扰项同色系但肉眼可辨）。",
+      "status": "PASS",
+      "method": "独立脚本检查 82 题选项去重与 clue 泄漏；核对 bank.test 不变量与构建脚本色差约束。",
+      "evidence": [
+        "独立脚本：dup options = 0；clue 含色名或干扰项名 = 0",
+        "bank.test.ts + 构建脚本：干扰项同色系 CIELAB ΔE00 ∈ [16,46]，四块两两 ΔE00 ≥ 12（紫色系兜底 ≥17），不撞名/不入诗",
+        "负责人目检 H5/抖音截图中四色块均可辨；`npm run check` 测试全过"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "description": "CLI 本地预览通过并可按抖音小站规范投稿。",
+      "status": "PASS",
+      "method": "独立运行 douyin-interact-bridge-cli check/pack/status，检查 ZIP sha256 与时间线，确认由 @zweizhao 本人在发布页确认投稿。",
+      "evidence": [
+        "check release/shizhongyouse-douyin-v1.zip：ok=true、errors 0、warnings 6 全在 dy-web-chunks（SDK 适配层）；ZIP sha256 5c9330e2f5c701058fb60a2a63a2b2d50e5805a9c795d594e3d1abd2737e5195",
+        "完整无头自检 4 份 actions DPR1/2 全过 + detail 冷启动通过（~/Downloads/shizhongyouse-douyin-evidence-v4/）；随机性 4 次全新会话首屏/首题各异",
+        "草稿经多次预览-修改（#5 排版、#6 按钮留白、#8 随机/居中、#9 Feed 色卡换色）覆盖至 v0.0.4；@zweizhao 回复「确认没问题就发布小站」后执行 publish，由 @zweizhao 本人于发布页点确认投稿",
+        "status --task 7722071344598502185：version 0.0.4、stage_text 处理成功、publish_status_text 已投稿、published_at 2026-12-22T12:22:37Z"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "description": "全包无外部网络依赖（无外链、运行时无外部请求），竖屏布局在常见手机比例下不溢出。",
+      "status": "PASS",
+      "method": "独立检查 H5 dist / 抖音 ZIP 产物与包内资源；核对多视口与模拟器 DPR1/2 截图/自检报告。",
+      "evidence": [
+        "H5 dist：`https?://` 0 命中；共 index.html + 1 CSS + 1 JS + 3 本地 ttf 子集；无 woff2/webp/ogg",
+        "抖音 ZIP（14 条目）：无 .woff2/.webp/.ogg；无外链；容器 network-blocked 探针通过；selftest 非黑屏门禁通过",
+        "H5 360×640 / 390×844 / 430×932 与桌面视口不溢出；抖音模拟器 DPR1/2（720×1560 虚拟画布）无溢出；真机（@zweizhao 手机）预览与截图确认各版本无溢出"
+      ]
+    }
+  ],
+  "unresolved": [],
+  "acceptance": null
+}
