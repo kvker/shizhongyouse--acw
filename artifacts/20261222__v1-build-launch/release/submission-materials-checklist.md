@@ -63,7 +63,10 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 | 12-28~29 | 智深在发布页确认投稿（赶 12-30 首期扶持） | 发布跟进 `status` |
 | 投稿后 | 记 `publish_status_text`；审核结果在创作者中心「内容管理」看 | 发布 |
 
-## 5.1 草稿作品信息（2026-12-22 上传后）
+## 5.1 草稿作品信息（2026-12-22 上传后，注意：诗排版修复前的旧版本，待重新 upload 覆盖）
+
+> 2026-12-22 智深反馈诗句分行未对齐（Raft #shizhongyouse:#5：保留原诗标点 + 各行左对齐，H5 与抖音同步）。当前草稿为修复前版本，**未投稿**；待前端重建 `dist-douyin` 后重跑 check/完整 selftest/pack，再对同一 task 重新 `upload` 覆盖草稿。
+
 
 - 作品直达链接：https://creator.douyin.com/doubridge/?task_id=7722071344598502185
 - 状态：`task.stage_text` = 处理成功；`publish_status_text` = **未投稿**（投稿前别人看不到；作品管理列表只展示已发布作品）
