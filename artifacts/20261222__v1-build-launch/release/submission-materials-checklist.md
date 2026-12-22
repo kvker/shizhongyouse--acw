@@ -70,6 +70,7 @@ douyin-interact-bridge-cli status dist-douyin --json           # 转达 publish_
 - 标题（已写入）：看一句古诗，猜一种中国传统色；封面（已写入）：`~/Downloads/shizhongyouse-douyin-cover-1080x1920.png`（`cover_uri` `tos-cn-i-bgurc648h6/070c8d671d9345e0a25bb1fc63eb8fdb.png`）
 - 本次上传包 sha256 `0b8776f7cfdc1abf464b2d6a2c6eb1f49184598454780595178762cecff06a11`（1,323,007 B），与验收 ZIP `eef4249f…` 仅 `dy-build-meta.json` 时间戳、`project.config.json` appid/键序不同；代码 sha256 `2a5649bd90046e0b84bc026849ef78c1f9d9e52ab1363150dbe80f606fa74a81` 与修复后 check 一致。
 - 背景：前端修复（#5）重建 `dist-douyin/` 清空了 `.douyin-interact-bridge-cli/`（原 task 记录丢失），一次不带 `--task` 的 upload 误建了新草稿 task `7722064890990955298`（app_id `tt2187573abeacec7f21`，空标题/无封面/未投稿，未做任何发布）；随后用 `upload dist-douyin --task 7722071344598502185 --title … --cover …` 把修复版传回原作品。**投稿只用 `7722071344598502185`**，误建的 `7722064890990955298` 不投稿、可忽略/如需清理另行处理。
+- 2026-12-22 后续：智深反馈「下一题」按钮底部留白（#6）仅改 H5（main `6b509cf`）；抖音版 PlayNext 距安全区底约 55 CSS px、Feed「换一题」约 18 CSS px 本就 ≥16，`dist-douyin/` 与 ZIP `eef4249f…3e53` 未变，草稿 v0.0.2 即最新（已核对 ZIP sha 与 CLI status）。
 - 简介（投稿前发布页核对）：见 §3 定稿
 - 上传注意：CLI 1.2.0 `upload` 只接受目录（不接受 ZIP）；重建 `dist-douyin` 后要带 `--task` 或先确认 state 仍指向 7722071344598502185。
 
