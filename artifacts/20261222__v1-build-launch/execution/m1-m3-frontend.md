@@ -24,3 +24,17 @@
 - 抖音小站子工程 `projects/game/douyin/` 留待 M4（发布负责人配合校验/打包/投稿）；本地预览脚本端口仍为脚手架默认 4173（本机与 BB 预览端口冲突时用 `--port 4190`）。
 - 全量 384 题尚未进入游戏（首版只用 82 题；字体子集也只覆盖 82 题用字，开放全量时需 `--all-bank` 重跑字体子集）。
 - 截图证据在本机临时目录 `/private/var/folders/.../T/opencode/shots/`（未入仓库）。
+
+---
+
+# 抖音小站子工程适配（M4 前端部分，2026-12-22）
+
+- 代码：`projects/game/douyin/`（源：`src/main.ts`、`src/scenes/feed.ts`、`src/scenes/detail.ts`、`src/shared/{host,session,layout}.ts`、SDK/pointer-coordinates/`.dy` 来自官方模板）→ `npm run build:douyin` 输出 `projects/game/dist-douyin/`（已入库）。
+- 适配说明、固定种子确定性流程（Feed 轮播与每局题目/选项顺序）、各状态可见文案清单、模拟器 `canvas_point` 坐标表：`projects/game/douyin/README.md`。
+- 要点：Feed/详情两场景拆分；Feed 仅独立单击（点色块即时揭晓 + 换一题）；详情全画布内完成 封面→5 题→结算→竖版分享卡（无 DOM 浮层，分享卡不下载）；`dy.watchSafeArea`→`box`（safeArea 减 avoidAreas）+ 保守兜底；`dy.onLifecycleChange` 单入口；`dy.deferFeedReady()`；FontFace 三字重 ttf（共享根工程子集，缺 `✕` 改矢量笔画）；localStorage 存档 + 内存降级。
+- 验证（开发阶段，无头模拟器）：
+  - `check dist-douyin --json`：ok，errors 0，warnings 5 条（均为 SDK 适配层 `api.*`；模板同样）。
+  - `selftest --actions dev-A.json --dpr both`（12 步：详情全对 5 题→结算→生成分享卡→返回结算）：startup/round_trip/actions 全 passed，DPR1/2 全通过；`dev-B.json`/`dev-C.json`（再来一局、4/5 结算、回到首页、封面开始、答错揭晓）DPR1 全通过；`--scene detail` 冷启动通过。
+  - `pack dist-douyin --json`：ZIP 1,322,560 B、14 条目、sha256 `9963859bca4a48ded7e4ca8ca5bdd4af6ddfb88d8cfe468a9474145caaf2a050`；无 .woff2/.webp/.ogg；产物 JS 非 ASCII 被 CLI 转义为 \uXXXX（运行显示正常，来源声明在 dist-douyin/chunks/session-*.js 与 scenes/detail.js 中可 grep）。
+  - H5 同步改动（theme 字体族覆盖、paperTexture 去渐变、来源声明折行 helper）已过 `npm run check`，push 后 GitHub Pages 重新部署成功（run 51038276854 success）。
+- 待发布负责人：用 PNG target 正式用例跑完整 `--dpr both` + `--scene detail`（我的 actions 用的是 canvas_point，仅开发自测），然后 pack / upload / 投稿材料。真机未验证项：真实 safeArea/avoidAreas、主按钮展示时机、端内帧率/首屏耗时、安卓字体渲染。
