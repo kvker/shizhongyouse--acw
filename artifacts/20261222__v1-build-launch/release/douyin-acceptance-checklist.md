@@ -3,6 +3,17 @@
 > 归属：M4 / Raft #shizhongyouse:#3。依据：`~/.agents/skills/douyin-interact-bridge-skill`（SKILL.md、references/container.md、checklist.md、preview-selftest.md、resources.md），CLI `douyin-interact-bridge-cli` 1.2.0（SDK 3.0.0）。
 > 验收结论以**当前待上传产物的完整无头自检报告**为准，不以手动试玩代替。
 
+## 验收记录（2026-12-22 三次验收：真机反馈视觉调整后，当前有效版本）
+
+> 修复：Raft #shizhongyouse:#7（commit `dedf744`，真机反馈 1–3：Feed 画布纵向 830→768 放大居中/减留白、详情揭晓色名/色值/提示收窄留边、结算页字号整体缩一档；只动 `projects/game/douyin/`，H5 未动）。以下为**当前上传/投稿应使用的版本**；下方记录保留作历史。
+
+- 产物：`projects/game/dist-douyin/`（commit `dedf744`）→ ZIP `projects/game/release/shizhongyouse-douyin-v1.zip`（1,323,020 B，14 条目，sha256 `4291da16a421505e833fbe4f81cb332da3274f936862db56e5cc0e370f6f76fa`）。
+- `check dist-douyin --json`：`ok: true`、errors 0；warnings 5（均 SDK 层：api.escape×3、api.ignored、api.runtime-filtered）。`check <zip> --json`：`ok: true`、errors 0；warnings 6（同上 5 条 + perf.three-lifecycle-pause-no-resume，SDK 文件误报）。`check-canvas2d.py <zip>`：`ok: true`、errors 0（扫描 7 个源文件，entries game.js / detail/game.js）。
+- 完整无头自检（`verify-canvas2d-report.py capture`，对当前 ZIP）：`actions-1..4`（3 + 12 + 12 + 12 步）DPR 1/2 全 passed；`detail-cold` passed；各报告 `report.errors: []`、`screen_painted: true`、`first_playable_frame_ms` 48–51、`scene_7001_mode: explicit / count 1`、`non_black_ratio: 1`、`luma_std` 42.1–53.4。取证目录：`~/Downloads/shizhongyouse-douyin-evidence-v3/`（`capture.json` checks 全部 0，`reused: {}` 全新运行）。
+- 视觉核对：模拟器截图（DPR2）——Feed 内容占宽约 91% 可用区、居中且底部留白收敛；详情揭晓「#F6BEC8 · RGB 246, 190, 200 · 惊蛰」与提示两行左右有留边；结算页「猜中 5 / 5」等字号收小、色卡行与按钮无重叠。`projects/game/store/douyin/screenshots/01..07` 已用 v3 证据（DPR2；封面用单独 DPR2 detail 冷启动）重生成。
+- 上传播放：见 `submission-materials-checklist.md` §5.1（draft version **0.0.3**，未投稿）。
+- 仍未验证（真机/宿主项）：真实 `safeArea`/`avoidAreas`、平台主按钮展示时机、端内帧率与首屏耗时、安卓真机字体渲染、真机振动。
+
 ## 验收记录（2026-12-22 二次验收：诗句排版修复后，当前有效版本）
 
 > 修复：Raft #shizhongyouse:#5（commit `410362f`，保留原诗标点 + 各行左对齐，H5 与抖音版同步）。以下为**当前上传/投稿应使用的版本**；上一节记录保留作历史。
