@@ -129,37 +129,69 @@ export function wrapText(ctx: Ctx, text: string, size: number, maxWidth: number,
 }
 
 /**
- * 古诗折行：优先在标点后断开（一句一行），一句仍超宽时再逐字折行。
- * 去掉末尾的句号/分号等收尾标点让版面更干净（诗句本身数据不变）。
+ * 古诗折行：优先在标点后断句（保留原诗全部标点，不删句末句号）；
+ * 相邻短句贪心拼在同一行，单句仍超宽时逐字折行（标点不落行首）。
+ * 只影响版式，不改动题库原文。
  */
 export function wrapPoem(ctx: Ctx, poem: string, size: number, maxWidth: number, weight = 600): string[] {
   ctx.save();
   ctx.font = font(weight, size);
   const clauses = poem
-    .replace(/[。；;]+$/u, '')
+    .trim()
     .split(/(?<=[，。；！？：、])/u)
     .map((c) => c.trim())
     .filter(Boolean);
   const out: string[] = [];
   for (const clause of clauses) {
     if (ctx.measureText(clause).width <= maxWidth) {
-      out.push(clause);
-    } else {
-      // 单句过长：逐字折行
-      let line = '';
-      for (const ch of [...clause]) {
-        if (line && ctx.measureText(line + ch).width > maxWidth) {
+      const last = out[out.length - 1];
+      if (last !== undefined && ctx.measureText(last + clause).width <= maxWidth) {
+        out[out.length - 1] = last + clause;
+      } else {
+        out.push(clause);
+      }
+      continue;
+    }
+    // 单句过长：逐字折行；标点不落行首
+    let line = '';
+    for (const ch of [...clause]) {
+      if (line && ctx.measureText(line + ch).width > maxWidth) {
+        if (NO_LINE_START.includes(ch)) {
+          out.push(line + ch);
+          line = '';
+        } else {
           out.push(line);
           line = ch;
-        } else {
-          line += ch;
         }
+      } else {
+        line += ch;
       }
-      if (line) out.push(line);
     }
+    if (line) out.push(line);
   }
   ctx.restore();
   return out;
+}
+
+/**
+ * 画诗句块：各行左对齐（同一左边界），整块以 cx 水平居中。
+ * 返回左边界 x（测试可断言各行起点一致）。
+ */
+export function drawPoemLines(
+  ctx: Ctx,
+  lines: string[],
+  cx: number,
+  firstY: number,
+  lineH: number,
+  opts: { size: number; weight?: number; color?: string },
+): number {
+  const { size, weight = 600, color = PALETTE.ink } = opts;
+  const maxW = lines.reduce((m, line) => Math.max(m, measureText(ctx, line, size, weight)), 0);
+  const left = cx - maxW / 2;
+  lines.forEach((line, i) => {
+    drawText(ctx, line, left, firstY + i * lineH, { size, weight, color, align: 'left' });
+  });
+  return left;
 }
 
 /** 宣纸底：米色纸面 + 细微纤维纹理 + 四周淡淡的暗角。按 (W,H) 缓存离屏 canvas。 */

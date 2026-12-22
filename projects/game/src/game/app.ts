@@ -14,7 +14,7 @@ import {
 } from './logic';
 import { renderShareCard } from './share-card';
 import { createBrowserStore, loadProgress, recordRound, saveProgress, type Progress, type SafeStore } from '../lib/storage';
-import { drawCredit, drawText, drawVerticalText, fillRoundRect, paperTexture, strokeRoundRect, wrapPoem, wrapText } from '../ui/draw';
+import { drawCredit, drawPoemLines, drawText, drawVerticalText, fillRoundRect, paperTexture, strokeRoundRect, wrapPoem, wrapText } from '../ui/draw';
 import type { Ctx } from '../ui/draw';
 import { DESIGN, FONT, PALETTE } from '../ui/theme';
 
@@ -534,9 +534,7 @@ export class GameApp {
     const totalH = lines.length * lineH;
     const authorH = 52;
     const blockTop = cardY + (cardH - authorH - totalH) / 2 + lineH / 2 - 4;
-    lines.forEach((line, i) => {
-      drawText(ctx, line, cx, blockTop + i * lineH, { size: poemSize, weight: FONT.semibold, color: PALETTE.ink });
-    });
+    drawPoemLines(ctx, lines, cx, blockTop, lineH, { size: poemSize, weight: FONT.semibold, color: PALETTE.ink });
     drawText(ctx, `—— ${q.question.author}《${q.question.poemSource}》`, cardX + cardW - 34, cardY + cardH - 36, {
       size: 25,
       color: PALETTE.inkSoft,

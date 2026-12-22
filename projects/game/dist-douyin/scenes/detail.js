@@ -1,4 +1,4 @@
-import { C as drawText, D as wrapText, E as strokeRoundRect, O as CREDIT_TEXT, S as toVirtual, T as measureText, _ as applyVirtual, b as inRect, c as getProgress, d as pool, f as roundRank, g as formatDate, h as startFromCover, i as ensureRound, j as PALETTE, k as FONT, l as getRound, m as roundTotal, n as detailChoose, p as roundScore, r as detailNext, t as backToCover, u as newRound, v as drawCross, w as fillRoundRect, x as paintBackground, y as fitBox } from "../chunks/session-BNo-XCiW.js";
+import { A as CREDIT_TEXT, C as drawPoemLines, D as strokeRoundRect, E as measureText, N as PALETTE, O as wrapPoem, S as toVirtual, T as fillRoundRect, _ as applyVirtual, b as inRect, c as getProgress, d as pool, f as roundRank, g as formatDate, h as startFromCover, i as ensureRound, j as FONT, k as wrapText, l as getRound, m as roundTotal, n as detailChoose, p as roundScore, r as detailNext, t as backToCover, u as newRound, v as drawCross, w as drawText, x as paintBackground, y as fitBox } from "../chunks/session-BK0eCBKn.js";
 // douyin/src/scenes/detail.ts
 /**
 * 详情页场景（抖音小站）：完整一局 5 题 → 结算 → 分享卡。
@@ -258,19 +258,17 @@ function drawPlay(ctx) {
 	};
 	fillRoundRect(ctx, card.x, card.y, card.w, card.h, 18, PALETTE.card);
 	strokeRoundRect(ctx, card.x, card.y, card.w, card.h, 18, PALETTE.line, 1.5);
-	const lines = wrapText(ctx, q.poem, 30, card.w - 36, FONT.semibold);
+	const lines = wrapPoem(ctx, q.poem, 30, card.w - 36, FONT.semibold);
 	const lineH = 42;
 	const authorY = card.y + card.h - 22;
 	const areaTop = card.y + 12;
 	const areaBottom = authorY - 18;
 	const blockH = lines.length * lineH;
 	const firstY = areaTop + (areaBottom - areaTop - blockH) / 2 + lineH / 2 - 2;
-	lines.forEach((line, i) => {
-		drawText(ctx, line, VW / 2, firstY + i * lineH, {
-			size: 30,
-			weight: FONT.semibold,
-			color: PALETTE.ink
-		});
+	drawPoemLines(ctx, lines, VW / 2, firstY, lineH, {
+		size: 30,
+		weight: FONT.semibold,
+		color: PALETTE.ink
 	});
 	drawText(ctx, `—— ${q.author}《${q.poemSource}》`, card.x + card.w - 16, authorY, {
 		size: 28,

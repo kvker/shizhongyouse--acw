@@ -1,4 +1,4 @@
-import { C as drawText, D as wrapText, E as strokeRoundRect, S as toVirtual, _ as applyVirtual, a as feed, b as inRect, j as PALETTE, k as FONT, o as feedChoose, s as feedNext, v as drawCross, w as fillRoundRect, x as paintBackground, y as fitBox } from "../chunks/session-BNo-XCiW.js";
+import { C as drawPoemLines, D as strokeRoundRect, N as PALETTE, O as wrapPoem, S as toVirtual, T as fillRoundRect, _ as applyVirtual, a as feed, b as inRect, j as FONT, o as feedChoose, s as feedNext, v as drawCross, w as drawText, x as paintBackground, y as fitBox } from "../chunks/session-BK0eCBKn.js";
 // douyin/src/scenes/feed.ts
 /**
 * Feed 场景（抖音小站）：只用独立单击。
@@ -169,19 +169,17 @@ function createScene() {
 			});
 			fillRoundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18, PALETTE.card);
 			strokeRoundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18, PALETTE.line, 1.5);
-			const lines = wrapText(ctx, q.poem, 30, CARD.w - 36, FONT.semibold);
+			const lines = wrapPoem(ctx, q.poem, 30, CARD.w - 36, FONT.semibold);
 			const lineH = 40;
 			const authorY = CARD.y + CARD.h - 24;
 			const areaTop = CARD.y + 12;
 			const areaBottom = authorY - 20;
 			const blockH = lines.length * lineH;
 			const firstY = areaTop + (areaBottom - areaTop - blockH) / 2 + lineH / 2 - 2;
-			lines.forEach((line, i) => {
-				drawText(ctx, line, VW / 2, firstY + i * lineH, {
-					size: 30,
-					weight: FONT.semibold,
-					color: PALETTE.ink
-				});
+			drawPoemLines(ctx, lines, VW / 2, firstY, lineH, {
+				size: 30,
+				weight: FONT.semibold,
+				color: PALETTE.ink
 			});
 			drawText(ctx, `—— ${q.author}《${q.poemSource}》`, CARD.x + CARD.w - 16, authorY, {
 				size: 28,

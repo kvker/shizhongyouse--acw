@@ -5,7 +5,7 @@
  */
 
 import { FONT, PALETTE } from '../../../src/ui/theme';
-import { drawText, fillRoundRect, strokeRoundRect, wrapText } from '../../../src/ui/draw';
+import { drawPoemLines, drawText, fillRoundRect, strokeRoundRect, wrapPoem } from '../../../src/ui/draw';
 import type { Point, Scene, SceneApp } from '../shared/host';
 import { applyVirtual, drawCross, fitBox, inRect, paintBackground, toVirtual, type Fit, type Rect } from '../shared/layout';
 import { feed, feedChoose, feedNext } from '../shared/session';
@@ -157,16 +157,14 @@ export function createScene(): Scene {
       // 诗句卡片
       fillRoundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18, PALETTE.card);
       strokeRoundRect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18, PALETTE.line, 1.5);
-      const lines = wrapText(ctx, q.poem, 30, CARD.w - 36, FONT.semibold);
+      const lines = wrapPoem(ctx, q.poem, 30, CARD.w - 36, FONT.semibold);
       const lineH = 40;
       const authorY = CARD.y + CARD.h - 24;
       const areaTop = CARD.y + 12;
       const areaBottom = authorY - 20;
       const blockH = lines.length * lineH;
       const firstY = areaTop + (areaBottom - areaTop - blockH) / 2 + lineH / 2 - 2;
-      lines.forEach((line, i) => {
-        drawText(ctx, line, VW / 2, firstY + i * lineH, { size: 30, weight: FONT.semibold, color: PALETTE.ink });
-      });
+      drawPoemLines(ctx, lines, VW / 2, firstY, lineH, { size: 30, weight: FONT.semibold, color: PALETTE.ink });
       drawText(ctx, `—— ${q.author}《${q.poemSource}》`, CARD.x + CARD.w - 16, authorY, {
         size: 28,
         color: PALETTE.inkSoft,

@@ -129,6 +129,55 @@ function wrapText(ctx, text, size, maxWidth, weight = 400) {
 	ctx.restore();
 	return lines;
 }
+/**
+* 古诗折行：优先在标点后断句（保留原诗全部标点，不删句末句号）；
+* 相邻短句贪心拼在同一行，单句仍超宽时逐字折行（标点不落行首）。
+* 只影响版式，不改动题库原文。
+*/
+function wrapPoem(ctx, poem, size, maxWidth, weight = 600) {
+	ctx.save();
+	ctx.font = font(weight, size);
+	const clauses = poem.trim().split(/(?<=[，。；！？：、])/u).map((c) => c.trim()).filter(Boolean);
+	const out = [];
+	for (const clause of clauses) {
+		if (ctx.measureText(clause).width <= maxWidth) {
+			const last = out[out.length - 1];
+			if (last !== void 0 && ctx.measureText(last + clause).width <= maxWidth) out[out.length - 1] = last + clause;
+			else out.push(clause);
+			continue;
+		}
+		let line = "";
+		for (const ch of [...clause]) if (line && ctx.measureText(line + ch).width > maxWidth) {
+			if (NO_LINE_START.includes(ch)) {
+				out.push(line + ch);
+				line = "";
+			} else {
+				out.push(line);
+				line = ch;
+			}
+		} else line += ch;
+		if (line) out.push(line);
+	}
+	ctx.restore();
+	return out;
+}
+/**
+* 画诗句块：各行左对齐（同一左边界），整块以 cx 水平居中。
+* 返回左边界 x（测试可断言各行起点一致）。
+*/
+function drawPoemLines(ctx, lines, cx, firstY, lineH, opts) {
+	const { size, weight = 600, color = PALETTE.ink } = opts;
+	const left = cx - lines.reduce((m, line) => Math.max(m, measureText(ctx, line, size, weight)), 0) / 2;
+	lines.forEach((line, i) => {
+		drawText(ctx, line, left, firstY + i * lineH, {
+			size,
+			weight,
+			color,
+			align: "left"
+		});
+	});
+	return left;
+}
 /** 宣纸底：米色纸面 + 细微纤维纹理 + 四周淡淡的暗角。按 (W,H) 缓存离屏 canvas。 */
 var paperCache = /* @__PURE__ */ new Map();
 function paperTexture(W, H) {
@@ -551,4 +600,4 @@ function roundRank() {
 function backToCover() {
 	if (roundState) roundState.screen = "cover";
 }
-export { FONT_FAMILY as A, drawText as C, wrapText as D, strokeRoundRect as E, setFontFamily as M, CREDIT_TEXT as O, toVirtual as S, measureText as T, applyVirtual as _, feed as a, inRect as b, getProgress as c, pool as d, roundRank as f, formatDate as g, startFromCover as h, ensureRound as i, PALETTE as j, FONT as k, getRound as l, roundTotal as m, detailChoose as n, feedChoose as o, roundScore as p, detailNext as r, feedNext as s, backToCover as t, newRound as u, drawCross as v, fillRoundRect as w, paintBackground as x, fitBox as y };
+export { CREDIT_TEXT as A, drawPoemLines as C, strokeRoundRect as D, measureText as E, FONT_FAMILY as M, PALETTE as N, wrapPoem as O, setFontFamily as P, toVirtual as S, fillRoundRect as T, applyVirtual as _, feed as a, inRect as b, getProgress as c, pool as d, roundRank as f, formatDate as g, startFromCover as h, ensureRound as i, FONT as j, wrapText as k, getRound as l, roundTotal as m, detailChoose as n, feedChoose as o, roundScore as p, detailNext as r, feedNext as s, backToCover as t, newRound as u, drawCross as v, drawText as w, paintBackground as x, fitBox as y };

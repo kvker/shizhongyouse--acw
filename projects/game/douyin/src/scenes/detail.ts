@@ -5,7 +5,7 @@
  */
 
 import { formatDate } from '../../../src/game/logic';
-import { drawText, fillRoundRect, measureText, strokeRoundRect, wrapText } from '../../../src/ui/draw';
+import { drawPoemLines, drawText, fillRoundRect, measureText, strokeRoundRect, wrapPoem, wrapText } from '../../../src/ui/draw';
 import { CREDIT_TEXT, FONT, PALETTE } from '../../../src/ui/theme';
 import type { Point, Scene, SceneApp } from '../shared/host';
 import { applyVirtual, drawCross, fitBox, inRect, paintBackground, toVirtual, type Rect } from '../shared/layout';
@@ -216,16 +216,14 @@ function drawPlay(ctx: CanvasRenderingContext2D): void {
   const card = { x: 8, y: 104, w: 424, h: 160 };
   fillRoundRect(ctx, card.x, card.y, card.w, card.h, 18, PALETTE.card);
   strokeRoundRect(ctx, card.x, card.y, card.w, card.h, 18, PALETTE.line, 1.5);
-  const lines = wrapText(ctx, q.poem, 30, card.w - 36, FONT.semibold);
+  const lines = wrapPoem(ctx, q.poem, 30, card.w - 36, FONT.semibold);
   const lineH = 42;
   const authorY = card.y + card.h - 22;
   const areaTop = card.y + 12;
   const areaBottom = authorY - 18;
   const blockH = lines.length * lineH;
   const firstY = areaTop + (areaBottom - areaTop - blockH) / 2 + lineH / 2 - 2;
-  lines.forEach((line, i) => {
-    drawText(ctx, line, VW / 2, firstY + i * lineH, { size: 30, weight: FONT.semibold, color: PALETTE.ink });
-  });
+  drawPoemLines(ctx, lines, VW / 2, firstY, lineH, { size: 30, weight: FONT.semibold, color: PALETTE.ink });
   drawText(ctx, `—— ${q.author}《${q.poemSource}》`, card.x + card.w - 16, authorY, {
     size: 28,
     color: PALETTE.inkSoft,
